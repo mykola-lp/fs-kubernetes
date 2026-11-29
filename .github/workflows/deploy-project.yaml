@@ -3,11 +3,11 @@ name: Deploy project to GKE
 on:
   push:
     branches:
-      - main
+      - '**'
   workflow_dispatch:
 
 concurrency:
-  group: gke-project-deployment
+  group: gke-project-deployment-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -43,6 +43,42 @@ jobs:
           cluster_name: dwk-cluster
           location: europe-north1-b
           project_id: ${{ vars.GKE_PROJECT_ID }}
+
+      - name: Set up Kustomize
+        uses: imranismail/setup-kustomize@v3
+
+      - name: Select deployment namespace
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "$GITHUB_REF_NAME" == "main" ]]; then
+            namespace="project"
+          else
+            branch="$GITHUB_REF_NAME"
+
+            slug="$(printf '%s' "$branch" \
+              | tr '[:upper:]' '[:lower:]' \
+              | sed -E 's/[^a-z0-9-]+/-/g; s/-+/-/g; s/^-|-$//g')"
+
+            slug="${slug:0:46}"
+            slug="${slug%-}"
+            [[ -n "$slug" ]] || slug="branch"
+
+            suffix="$(printf '%s' "$branch" | sha256sum | cut -c1-16)"
+            namespace="${slug}-${suffix}"
+          fi
+
+          if (( ${#namespace} > 63 )) || [[ ! "$namespace" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]]; then
+            echo "Invalid Kubernetes namespace: $namespace" >&2
+            exit 1
+          fi
+
+          echo "Deployment namespace: $namespace"
+          echo "K8S_NAMESPACE=$namespace" >> "$GITHUB_ENV"
+
+          kubectl create namespace "$namespace" --dry-run=client -o yaml | kubectl apply -f -
+          kustomize edit set namespace "$namespace"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
@@ -103,10 +139,10 @@ jobs:
         run: kubectl apply -k .
 
       - name: Verify Todo App rollout
-        run: kubectl rollout status deployment/todo-app-dep -n project --timeout=180s
+        run: kubectl rollout status deployment/todo-app-dep -n "$K8S_NAMESPACE" --timeout=180s
 
       - name: Verify Todo Backend rollout
-        run: kubectl rollout status deployment/todo-backend-dep -n project --timeout=180s
+        run: kubectl rollout status deployment/todo-backend-dep -n "$K8S_NAMESPACE" --timeout=180s
 
       - name: Show deployed resources
-        run: kubectl get pods,services,pvc -n project
+        run: kubectl get pods,services,pvc -n "$K8S_NAMESPACE"

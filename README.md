@@ -236,7 +236,7 @@ Make sure everything still works by restarting and following logs.
 </details>
 
 <details>
-<summary>1.4 The project, step2</summary>
+<summary>1.4 The project, step 2</summary>
 
 Create a deployment.yaml for the course project (that you started in Exercise 1.2.)
 
@@ -667,5 +667,28 @@ The external IP address is assigned by GKE and can be retrieved from the Ingress
 Setup automatic deployment for the project as well.
 
 If your pod uses a Persistent Volume Claim access mode [ReadWriteOnce (opens in a new tab)](https://kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes), you may need to consider the deployment [strategy (opens in a new tab)](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#strategy), since the default (RollingUpdate) may cause problems. Read more from the [documentation (opens in a new tab)](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#strategy). The other option is to use an [access mode (opens in a new tab)](https://kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes) that allows many pods to mount the volume.
+
+**Release:** [tag 3.6](https://github.com/mykola-lp/fs-kubernetes/tree/3.6)
+
+</details>
+
+<details>
+<summary>3.7 The project, step 16</summary>
+
+Improve the deployment so that each branch creates a separate environment. The `main` branch should still be deployed in the namespace `project`.
+
+**Branch-specific deployment**
+
+The GitHub Actions workflow runs on pushes to all branches. The `main` branch is deployed to the existing `project` namespace. For every other branch, the workflow derives a Kubernetes namespace from a normalized branch-name slug and a 16-character SHA-256 suffix. This keeps namespace names valid and makes collisions between differently named branches highly unlikely.
+
+Before deployment, the workflow creates the target namespace if it does not exist and uses `kustomize edit set namespace` to deploy the root Kustomize resources into that namespace. The Todo App, Todo Backend, PostgreSQL and Todo CronJob are deployed together.
+
+The workflow uses a branch-specific concurrency group and verifies the Todo App and Todo Backend rollouts in the selected namespace.
+
+**GitHub Actions authentication**
+
+Deployments use the `GKE_PROJECT` GitHub Environment and Google Cloud Workload Identity Federation. The identity provider is restricted to this repository and allows its branch refs. No service-account JSON key is used.
+
+**Release:** [tag 3.7](https://github.com/mykola-lp/fs-kubernetes/tree/3.7)
 
 </details>
