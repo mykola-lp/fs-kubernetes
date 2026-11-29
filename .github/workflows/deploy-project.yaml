@@ -1,0 +1,112 @@
+name: Deploy project to GKE
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: gke-project-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    environment:
+      name: GKE_PROJECT
+
+    permissions:
+      contents: read
+      id-token: write
+
+    env:
+      IMAGE_TAG: ${{ github.sha }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ vars.GKE_PROJECT_ID }}
+          workload_identity_provider: ${{ secrets.WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.SERVICE_ACCOUNT }}
+
+      - name: Get GKE credentials
+        uses: google-github-actions/get-gke-credentials@v3
+        with:
+          cluster_name: dwk-cluster
+          location: europe-north1-b
+          project_id: ${{ vars.GKE_PROJECT_ID }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push Todo App
+        uses: docker/build-push-action@v7
+        with:
+          context: ./todo_app
+          push: true
+          tags: 572357/todo-app:${{ github.sha }}
+
+      - name: Build and push Todo Backend
+        uses: docker/build-push-action@v7
+        with:
+          context: ./todo_backend
+          push: true
+          tags: 572357/todo-backend:${{ github.sha }}
+
+      - name: Build and push Todo CronJob
+        uses: docker/build-push-action@v7
+        with:
+          context: ./todo_cronjob
+          push: true
+          tags: 572357/todo-cronjob:${{ github.sha }}
+
+      - name: Update Kustomize image tags
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          path = Path("kustomization.yaml")
+          content = path.read_text()
+          image_tag = os.environ["IMAGE_TAG"]
+
+          updated, count = re.subn(
+              r"(?m)^([ \t]*newTag:[ \t]*).+$",
+              lambda match: f'{match.group(1)}"{image_tag}"',
+              content,
+          )
+
+          if count != 3:
+              raise SystemExit(
+                  f"Expected to update 3 image tags, updated {count}"
+              )
+
+          path.write_text(updated)
+          PY
+
+      - name: Deploy to GKE
+        run: kubectl apply -k .
+
+      - name: Verify Todo App rollout
+        run: kubectl rollout status deployment/todo-app-dep -n project --timeout=180s
+
+      - name: Verify Todo Backend rollout
+        run: kubectl rollout status deployment/todo-backend-dep -n project --timeout=180s
+
+      - name: Show deployed resources
+        run: kubectl get pods,services,pvc -n project

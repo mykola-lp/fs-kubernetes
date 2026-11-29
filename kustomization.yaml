@@ -55,3 +55,15 @@ patches:
       - op: add
         path: /spec/volumeClaimTemplates/0/spec/storageClassName
         value: standard-rwo
+
+  # Ensure the old Todo App pod terminates before the new one starts.
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: todo-app-dep
+    patch: |-
+      - op: add
+        path: /spec/strategy
+        value:
+          type: Recreate
