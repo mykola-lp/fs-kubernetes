@@ -580,3 +580,83 @@ See the [Gateway API HTTP redirect and rewrite guide](https://gateway-api.sigs.k
 **Release:** [tag 3.4](https://github.com/mykola-lp/fs-kubernetes/tree/3.4/log_out)
 
 </details>
+
+### Deployment Pipeline
+
+<details>
+<summary>3.5 The project, step 14</summary>
+
+Configure the Todo Project to use Kustomize and deploy it to Google Kubernetes Engine (GKE).
+
+**Kustomize configuration**
+
+A root-level `kustomization.yaml` combines the resources of the Todo application:
+
+- Todo App (Deployment, Service, ConfigMap, Ingress and PVC).
+- Todo Backend (Deployment and Service).
+- PostgreSQL (Secret, Service and StatefulSet).
+- Todo CronJob (CronJob and ConfigMap).
+- Shared `project` Namespace.
+
+The `images` transformer maps the local image references to Docker Hub:
+
+- `572357/todo-app:2.6`
+- `572357/todo-backend:2.10`
+- `572357/todo-cronjob:2.9`
+
+GKE-specific storage configuration is applied through Kustomize patches. Both the Todo App PVC and PostgreSQL volume claim use the `standard-rwo` StorageClass. The existing k3d-specific manifests remain unchanged.
+
+**Build and publish Docker images**
+
+```bash
+docker build -t 572357/todo-app:2.6 ./todo_app
+docker push 572357/todo-app:2.6
+
+docker build -t 572357/todo-backend:2.10 ./todo_backend
+docker push 572357/todo-backend:2.10
+
+docker build -t 572357/todo-cronjob:2.9 ./todo_cronjob
+docker push 572357/todo-cronjob:2.9
+```
+
+**Deploy to GKE**
+
+```bash
+gcloud config set project dwk-gke-512709
+
+gcloud container clusters get-credentials dwk-cluster \
+  --zone=europe-north1-b \
+  --project=dwk-gke-512709
+
+# Create the namespace before server-side validation
+kubectl apply -f manifests/namespace-project.yaml
+
+# Validate the Kustomize configuration
+kubectl apply --dry-run=server -k .
+
+# Deploy the project
+kubectl apply -k .
+```
+
+**Verify the deployment**
+
+```bash
+kubectl get pods,pvc,svc,ingress -n project
+
+kubectl get ingress project-ingress -n project
+```
+
+The external IP address is assigned by GKE and can be retrieved from the Ingress resource.
+
+**Results**
+
+- Todo App, Todo Backend and PostgreSQL Pods reached `Running` and `Ready`.
+- Both PersistentVolumeClaims reached `Bound`.
+- The Todo App was accessible through the external GKE Ingress.
+- `GET /` and `GET /image` returned HTTP 200.
+- `POST /todos` returned HTTP 302, and the created Todo appeared on the next page request, confirming persistence in PostgreSQL.
+- The Todo CronJob successfully created a reminder using a random Wikipedia article.
+
+**Release:** [tag 3.5](https://github.com/mykola-lp/fs-kubernetes/tree/3.5)
+
+</details>
