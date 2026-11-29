@@ -692,3 +692,12 @@ Deployments use the `GKE_PROJECT` GitHub Environment and Google Cloud Workload I
 **Release:** [tag 3.7](https://github.com/mykola-lp/fs-kubernetes/tree/3.7)
 
 </details>
+
+<details>
+<summary>3.8 The project, step 17</summary>
+
+Finally, create a new workflow so that deleting a branch deletes the environment.
+
+**Release:** [tag 3.8](https://github.com/mykola-lp/fs-kubernetes/tree/3.8)
+
+</details>
