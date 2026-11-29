@@ -1,0 +1,57 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  # Shared project namespace
+  - manifests/namespace-project.yaml
+
+  # Todo app
+  - todo_app/manifests/configmap.yaml
+  - todo_app/manifests/deployment.yaml
+  - todo_app/manifests/service.yaml
+  - todo_app/manifests/ingress.yaml
+  - todo_app/manifests/persistentvolumeclaim.yaml
+
+  # Todo backend and PostgreSQL
+  - todo_backend/manifests/deployment.yaml
+  - todo_backend/manifests/service.yaml
+  - todo_backend/manifests/postgres/secret.yaml
+  - todo_backend/manifests/postgres/service.yaml
+  - todo_backend/manifests/postgres/statefulset.yaml
+
+  # Todo CronJob
+  - todo_cronjob/manifests/configmap.yaml
+  - todo_cronjob/manifests/cronjob.yaml
+
+images:
+  - name: todo-app
+    newName: 572357/todo-app
+    newTag: "2.6"
+  - name: todo-backend
+    newName: 572357/todo-backend
+    newTag: "2.10"
+  - name: todo-cronjob
+    newName: 572357/todo-cronjob
+    newTag: "2.9"
+
+patches:
+  # Use GKE dynamic persistent disk instead of k3d shared-storage.
+  - target:
+      version: v1
+      kind: PersistentVolumeClaim
+      name: todo-app-pvc
+    patch: |-
+      - op: replace
+        path: /spec/storageClassName
+        value: standard-rwo
+
+  # Explicitly use GKE's default StorageClass for PostgreSQL.
+  - target:
+      group: apps
+      version: v1
+      kind: StatefulSet
+      name: todo-postgres-ss
+    patch: |-
+      - op: add
+        path: /spec/volumeClaimTemplates/0/spec/storageClassName
+        value: standard-rwo
