@@ -660,3 +660,12 @@ The external IP address is assigned by GKE and can be retrieved from the Ingress
 **Release:** [tag 3.5](https://github.com/mykola-lp/fs-kubernetes/tree/3.5)
 
 </details>
+
+<details>
+<summary>3.6 The project, step 15</summary>
+
+Setup automatic deployment for the project as well.
+
+If your pod uses a Persistent Volume Claim access mode [ReadWriteOnce (opens in a new tab)](https://kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes), you may need to consider the deployment [strategy (opens in a new tab)](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#strategy), since the default (RollingUpdate) may cause problems. Read more from the [documentation (opens in a new tab)](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#strategy). The other option is to use an [access mode (opens in a new tab)](https://kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes) that allows many pods to mount the volume.
+
+</details>
