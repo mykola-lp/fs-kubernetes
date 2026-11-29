@@ -1,0 +1,76 @@
+name: Delete branch environment from GKE
+
+on:
+  delete:
+
+concurrency:
+  group: gke-project-deployment-refs/heads/${{ github.event.ref }}
+  cancel-in-progress: false
+
+jobs:
+  delete:
+    name: Delete branch namespace
+    if: github.event.ref_type == 'branch' && github.event.ref != 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    environment:
+      name: GKE_PROJECT
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ vars.GKE_PROJECT_ID }}
+          workload_identity_provider: ${{ secrets.WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.SERVICE_ACCOUNT }}
+
+      - name: Get GKE credentials
+        uses: google-github-actions/get-gke-credentials@v3
+        with:
+          cluster_name: dwk-cluster
+          location: europe-north1-b
+          project_id: ${{ vars.GKE_PROJECT_ID }}
+
+      - name: Delete branch namespace
+        shell: bash
+        env:
+          DELETED_BRANCH: ${{ github.event.ref }}
+        run: |
+          set -euo pipefail
+
+          branch="$DELETED_BRANCH"
+
+          if [[ "$branch" == "main" ]]; then
+            echo "Refusing to delete the project namespace."
+            exit 1
+          fi
+
+          slug="$(printf '%s' "$branch" \
+            | tr '[:upper:]' '[:lower:]' \
+            | sed -E 's/[^a-z0-9-]+/-/g; s/-+/-/g; s/^-|-$//g')"
+
+          slug="${slug:0:46}"
+          slug="${slug%-}"
+          [[ -n "$slug" ]] || slug="branch"
+
+          suffix="$(printf '%s' "$branch" | sha256sum | cut -c1-16)"
+          namespace="${slug}-${suffix}"
+
+          if (( ${#namespace} > 63 )) || [[ ! "$namespace" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]]; then
+            echo "Invalid Kubernetes namespace: $namespace" >&2
+            exit 1
+          fi
+
+          echo "Deleting namespace: $namespace"
+
+          kubectl delete namespace "$namespace" \
+            --ignore-not-found=true \
+            --wait=true \
+            --timeout=10m
+
+          echo "Namespace deletion completed."
