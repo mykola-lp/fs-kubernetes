@@ -741,3 +741,24 @@ The current DIY PostgreSQL manifests provide persistent storage but do not confi
 **Release:** [tag 3.9](https://github.com/mykola-lp/fs-kubernetes/tree/3.9)
 
 </details>
+
+<details>
+<summary>3.10 The project, step 18</summary>
+
+In [part 3: StatefulSets and Jobs](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026/chapter-3/statefulsets-and-jobs) we created a Job that used [`pg_dump`](https://www.postgresql.org/docs/16/app-pgdump.html) to create a database backup, but the backup was not saved anywhere.
+
+Create a CronJob that backs up the Todo database once every 24 hours and saves it to [Google Cloud Storage](https://cloud.google.com/storage?hl=en).
+
+The cloud access Secret can be created from the command line; it does not need to be configured in GitHub Actions.
+
+**Authentication**
+
+The recommended approach is [Workload Identity Federation for GKE](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/workload-identity). Alternatively, create a dedicated service account with the required [Cloud Storage IAM permissions](https://docs.cloud.google.com/storage/docs/access-control/iam), generate a [service account key](https://docs.cloud.google.com/sdk/gcloud/reference/iam/service-accounts/keys/create), and mount it into the CronJob using a Kubernetes Secret.
+
+**Remember:** Do not store the Secret or service account key in GitHub.
+
+![Example of database backups in Google Cloud Storage](assets/gcs-backup-bucket.webp)
+
+**Release:** [tag 3.10](https://github.com/mykola-lp/fs-kubernetes/tree/3.10)
+
+</details>

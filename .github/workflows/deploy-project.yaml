@@ -138,6 +138,10 @@ jobs:
       - name: Deploy to GKE
         run: kubectl apply -k .
 
+      - name: Deploy PostgreSQL backup CronJob (main only)
+        if: github.ref == 'refs/heads/main'
+        run: kubectl apply -k todo_backend/manifests/postgres/backup
+
       - name: Verify Todo App rollout
         run: kubectl rollout status deployment/todo-app-dep -n "$K8S_NAMESPACE" --timeout=180s
 

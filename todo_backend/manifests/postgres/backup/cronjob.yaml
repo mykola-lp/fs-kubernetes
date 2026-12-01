@@ -1,0 +1,73 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: todo-postgres-backup
+spec:
+  schedule: "0 0 * * *"
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      template:
+        spec:
+          serviceAccountName: todo-backup-sa
+          restartPolicy: Never
+          nodeSelector:
+            iam.gke.io/gke-metadata-server-enabled: "true"
+          initContainers:
+            - name: create-postgres-dump
+              image: postgres:16
+              imagePullPolicy: IfNotPresent
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  export PGPASSWORD="${POSTGRES_PASSWORD}"
+
+                  pg_dump \
+                    --host=todo-postgres-svc \
+                    --port=5432 \
+                    --username="${POSTGRES_USER}" \
+                    --dbname="${POSTGRES_DB}" \
+                    --format=custom \
+                    --no-password \
+                    --file=/backup/tododb.dump
+
+                  test -s /backup/tododb.dump
+                  echo "PostgreSQL dump created successfully"
+              envFrom:
+                - secretRef:
+                    name: todo-postgres-secret
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: 500m
+                  memory: 512Mi
+
+          containers:
+            - name: upload-to-gcs
+              image: gcr.io/google.com/cloudsdktool/google-cloud-cli:stable
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  BACKUP_NAME="tododb-$(date -u +%Y%m%dT%H%M%SZ).dump"
+
+                  gcloud storage cp \
+                    /backup/tododb.dump \
+                    "gs://dwk-gke-512709-todo-backups/${BACKUP_NAME}"
+
+                  echo "Backup uploaded: ${BACKUP_NAME}"
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+          volumes:
+            - name: backup
+              emptyDir: {}
