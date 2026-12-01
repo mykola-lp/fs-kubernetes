@@ -54,59 +54,17 @@ spec:
 
           containers:
             - name: upload-to-gcs
-              image: curlimages/curl:8.23.0
-              imagePullPolicy: IfNotPresent
+              image: gcr.io/google.com/cloudsdktool/google-cloud-cli:stable
               command: ["/bin/sh", "-ec"]
               args:
                 - |
                   BACKUP_NAME="tododb-$(date -u +%Y%m%dT%H%M%SZ).dump"
 
-                  TOKEN_RESPONSE="$(
-                    curl \
-                      --fail \
-                      --silent \
-                      --show-error \
-                      --retry 10 \
-                      --retry-delay 2 \
-                      --retry-connrefused \
-                      -H "Metadata-Flavor: Google" \
-                      "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token"
-                  )"
+                  gcloud storage cp \
+                    /backup/tododb.dump \
+                    "gs://dwk-gke-512709-todo-backups/${BACKUP_NAME}"
 
-                  ACCESS_TOKEN="$(
-                    printf '%s' "$TOKEN_RESPONSE" |
-                    sed -n 's/.*"access_token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p'
-                  )"
-
-                  test -n "$ACCESS_TOKEN"
-
-                  echo "Uploading ${BACKUP_NAME} to Google Cloud Storage..."
-
-                  curl \
-                    --fail \
-                    --silent \
-                    --show-error \
-                    --request POST \
-                    --header "Authorization: Bearer ${ACCESS_TOKEN}" \
-                    --header "Content-Type: application/octet-stream" \
-                    --data-binary @/backup/tododb.dump \
-                    "https://storage.googleapis.com/upload/storage/v1/b/dwk-gke-512709-todo-backups/o?uploadType=media&name=${BACKUP_NAME}"
-
-                  echo
-                  echo "Backup uploaded successfully: ${BACKUP_NAME}"
-
-              volumeMounts:
-                - name: backup
-                  mountPath: /backup
-                  readOnly: true
-              resources:
-                requests:
-                  cpu: 50m
-                  memory: 32Mi
-                limits:
-                  cpu: 200m
-                  memory: 128Mi
-
+                  echo "Backup uploaded: ${BACKUP_NAME}"
           volumes:
             - name: backup
               emptyDir: {}
