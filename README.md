@@ -707,6 +707,10 @@ Finally, create a new workflow so that deleting a branch deletes the environment
 <details>
 <summary>3.9 DBaaS vs DIY</summary>
 
+Do a pros/cons comparison of the solutions in terms of meaningful differences. This includes at least the required work and costs to initialize, as well as the maintenance. Backup methods and their ease of usage should be considered as well.
+
+Write your answer in the README of the project.
+
 For this project, DBaaS means PostgreSQL hosted on Google Cloud SQL. DIY means running PostgreSQL directly in GKE. The current project uses PostgreSQL 16 in a single-replica StatefulSet with a Service, Secret and PersistentVolumeClaim.
 
 | Area | DBaaS — Cloud SQL | DIY — PostgreSQL on GKE |
