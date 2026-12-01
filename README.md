@@ -701,3 +701,39 @@ Finally, create a new workflow so that deleting a branch deletes the environment
 **Release:** [tag 3.8](https://github.com/mykola-lp/fs-kubernetes/tree/3.8)
 
 </details>
+
+### GKE features
+
+<details>
+<summary>3.9 DBaaS vs DIY</summary>
+
+For this project, DBaaS means PostgreSQL hosted on Google Cloud SQL. DIY means running PostgreSQL directly in GKE. The current project uses PostgreSQL 16 in a single-replica StatefulSet with a Service, Secret and PersistentVolumeClaim.
+
+| Area | DBaaS — Cloud SQL | DIY — PostgreSQL on GKE |
+|---|---|---|
+| Initial setup | Create a Cloud SQL instance, select the region, PostgreSQL version, CPU, memory and storage. Create the database and user, configure IAM and networking, then connect the application using the Cloud SQL Auth Proxy or a private IP. | Prepare Kubernetes resources: StatefulSet, Service, Secret, PVC and StorageClass. Configure the database connection in the backend. More Kubernetes configuration is required, but the database stays inside the cluster. |
+| Initial and ongoing costs | No database server needs to be deployed or maintained by the team. Billing is based on the selected instance compute, storage, backups and network usage. High availability and replicas increase the cost. The instance continues to incur charges while provisioned. | No separate managed database instance is required. PostgreSQL consumes CPU and memory from GKE nodes and uses persistent disk storage. When GKE already runs the application, the database can share existing cluster capacity. A dedicated cluster or additional nodes increase the total cost. |
+| Maintenance | Google manages infrastructure, operating system updates, database maintenance and much of the monitoring and backup infrastructure. The team still manages schemas, users, queries, connection pools, capacity and application-level recovery. | The team is responsible for PostgreSQL upgrades, image and security updates, resource allocation, monitoring, storage expansion, availability, failover and recovery. A single StatefulSet replica does not provide database high availability by itself. |
+| Backups and recovery | Cloud SQL supports automated and on-demand backups, configurable retention and point-in-time recovery. Backups can be restored through Google Cloud Console or `gcloud`. Backup storage is billed separately, and retention settings still need to be configured. | Backups must be designed and operated by the team. `pg_dump` can create logical backups, while point-in-time recovery requires base backups and continuous WAL archiving. A scheduled job should store backups outside the cluster, for example in Cloud Storage. Retention, encryption and restore tests are also the team's responsibility. |
+| Control and lifecycle | Less control over the underlying infrastructure and supported database configuration, but the database has an independent lifecycle and is not tied to the GKE cluster. | Full control over the PostgreSQL image, configuration, extensions and Kubernetes resources. However, the database and its PVCs are tied to the cluster lifecycle unless backups or storage are maintained independently. |
+
+**Conclusion**
+
+For this learning project, DIY is useful because it demonstrates how StatefulSets, Services and PersistentVolumes work. It can also be cost-effective when the GKE cluster is already needed for other workloads.
+
+For a production application managed by a small team, Cloud SQL is usually the more practical option when reduced operational work, managed backups and availability are worth the additional service cost. The final choice depends on workload size, reliability requirements, available operational skills and budget.
+
+The current DIY PostgreSQL manifests provide persistent storage but do not configure automated database backups. A PVC protects data from Pod replacement; it is not a substitute for an independent backup.
+
+**References**
+
+- [Google Cloud: Database deployment options for GKE](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/database-options)
+- [Google Cloud: Cloud SQL for PostgreSQL overview](https://docs.cloud.google.com/sql/docs/postgres/introduction)
+- [Google Cloud: Connect GKE to Cloud SQL](https://docs.cloud.google.com/sql/docs/postgres/connect-kubernetes-engine)
+- [Google Cloud: Cloud SQL backups](https://docs.cloud.google.com/sql/docs/postgres/backup-recovery/backups)
+- [Google Cloud: Cloud SQL pricing](https://cloud.google.com/sql/pricing)
+- [PostgreSQL: Backup and Restore](https://www.postgresql.org/docs/16/backup.html)
+
+**Release:** [tag 3.9](https://github.com/mykola-lp/fs-kubernetes/tree/3.9)
+
+</details>
