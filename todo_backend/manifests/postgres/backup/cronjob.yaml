@@ -65,6 +65,9 @@ spec:
                     "gs://dwk-gke-512709-todo-backups/${BACKUP_NAME}"
 
                   echo "Backup uploaded: ${BACKUP_NAME}"
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
           volumes:
             - name: backup
               emptyDir: {}
