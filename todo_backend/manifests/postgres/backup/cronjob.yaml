@@ -1,0 +1,112 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: todo-postgres-backup
+spec:
+  schedule: "0 0 * * *"
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      template:
+        spec:
+          serviceAccountName: todo-backup-sa
+          restartPolicy: Never
+          nodeSelector:
+            iam.gke.io/gke-metadata-server-enabled: "true"
+          initContainers:
+            - name: create-postgres-dump
+              image: postgres:16
+              imagePullPolicy: IfNotPresent
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  export PGPASSWORD="${POSTGRES_PASSWORD}"
+
+                  pg_dump \
+                    --host=todo-postgres-svc \
+                    --port=5432 \
+                    --username="${POSTGRES_USER}" \
+                    --dbname="${POSTGRES_DB}" \
+                    --format=custom \
+                    --no-password \
+                    --file=/backup/tododb.dump
+
+                  test -s /backup/tododb.dump
+                  echo "PostgreSQL dump created successfully"
+              envFrom:
+                - secretRef:
+                    name: todo-postgres-secret
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: 500m
+                  memory: 512Mi
+
+          containers:
+            - name: upload-to-gcs
+              image: curlimages/curl:8.23.0
+              imagePullPolicy: IfNotPresent
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  BACKUP_NAME="tododb-$(date -u +%Y%m%dT%H%M%SZ).dump"
+
+                  TOKEN_RESPONSE="$(
+                    curl \
+                      --fail \
+                      --silent \
+                      --show-error \
+                      --retry 10 \
+                      --retry-delay 2 \
+                      --retry-connrefused \
+                      -H "Metadata-Flavor: Google" \
+                      "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token"
+                  )"
+
+                  ACCESS_TOKEN="$(
+                    printf '%s' "$TOKEN_RESPONSE" |
+                    sed -n 's/.*"access_token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p'
+                  )"
+
+                  test -n "$ACCESS_TOKEN"
+
+                  echo "Uploading ${BACKUP_NAME} to Google Cloud Storage..."
+
+                  curl \
+                    --fail \
+                    --silent \
+                    --show-error \
+                    --request POST \
+                    --header "Authorization: Bearer ${ACCESS_TOKEN}" \
+                    --header "Content-Type: application/octet-stream" \
+                    --data-binary @/backup/tododb.dump \
+                    "https://storage.googleapis.com/upload/storage/v1/b/dwk-gke-512709-todo-backups/o?uploadType=media&name=${BACKUP_NAME}"
+
+                  echo
+                  echo "Backup uploaded successfully: ${BACKUP_NAME}"
+
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+                  readOnly: true
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 32Mi
+                limits:
+                  cpu: 200m
+                  memory: 128Mi
+
+          volumes:
+            - name: backup
+              emptyDir: {}
