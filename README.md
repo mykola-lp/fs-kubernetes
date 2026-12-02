@@ -781,6 +781,8 @@ Read the documentation for Kubernetes Engine Monitoring. Find out how to find th
 
 Add to your repository a picture of the logs when a new todo is created.
 
+![GKE application log showing successful todo creation](assets/gke-application-logs.png)
+
 **Release:** [tag 3.12](https://github.com/mykola-lp/fs-kubernetes/tree/3.12)
 
 </details>
