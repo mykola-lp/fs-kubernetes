@@ -762,3 +762,12 @@ The recommended approach is [Workload Identity Federation for GKE](https://docs.
 **Release:** [tag 3.10](https://github.com/mykola-lp/fs-kubernetes/tree/3.10)
 
 </details>
+
+<details>
+<summary>3.11 The project, step 19</summary>
+
+Set sensible CPU and memory requests and limits for the Todo Project workloads. Use `kubectl top pods` to inspect current resource usage and adjust the values based on observed workload behavior.
+
+**Release:** [tag 3.11](https://github.com/mykola-lp/fs-kubernetes/tree/3.11)
+
+</details>

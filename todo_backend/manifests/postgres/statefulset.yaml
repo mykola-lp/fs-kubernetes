@@ -16,6 +16,13 @@ spec:
     spec:
       containers:
         - name: postgres
+          resources:
+            requests:
+              cpu: 25m
+              memory: 96Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
           image: postgres:16
           ports:
             - containerPort: 5432
