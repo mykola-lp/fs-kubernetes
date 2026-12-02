@@ -771,3 +771,18 @@ Set sensible CPU and memory requests and limits for the Todo Project workloads. 
 **Release:** [tag 3.11](https://github.com/mykola-lp/fs-kubernetes/tree/3.11)
 
 </details>
+
+<details>
+<summary>3.12 The project, step 20</summary>
+
+GKE includes monitoring systems already so we can just enable the monitoring.
+
+Read the documentation for Kubernetes Engine Monitoring. Find out how to find the application logs for the project in GKE.
+
+Add to your repository a picture of the logs when a new todo is created.
+
+![GKE application log showing successful todo creation](assets/gke-application-logs.png)
+
+**Release:** [tag 3.12](https://github.com/mykola-lp/fs-kubernetes/tree/3.12)
+
+</details>
