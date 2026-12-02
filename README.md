@@ -1,6 +1,6 @@
 # fs-kubernetes
 
-Kubernetes course (University of Helsinki)
+Kubernetes [course](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026) (University of Helsinki)
 
 ## Prerequisites
 
@@ -177,6 +177,20 @@ flowchart LR
 **CronJob** — a Job that runs on a schedule (cron syntax), creating a new Job (and a new pod) on each trigger, rather than one long-running process that tracks time itself. Useful for periodic, short-lived tasks (e.g. a daily backup, an hourly reminder).
 
 **StatefulSet vs Deployment** — Deployment pods are interchangeable and disposable; StatefulSet pods get a stable identity (predictable name, e.g. `postgres-ss-0`) and their own persistent storage via `volumeClaimTemplates`, which survives pod restarts. Used for anything that needs to remember its own data, like a database.
+
+## Cloud
+
+Covered cloud services and managed Kubernetes on [Google Cloud Platform (GCP)](https://cloud.google.com/).
+
+- **GKE** — deployed the Todo Project and configured separate environments for branches.
+- **GitHub Actions + Workload Identity Federation** — automated deployments without service account keys.
+- **Cloud Storage** — stored PostgreSQL backups.
+- **Cloud Logging and Cloud Monitoring** — inspected application logs and resource usage.
+- **Cloud SQL vs DIY PostgreSQL** — compared managed database hosting with running PostgreSQL in GKE.
+
+**Other managed Kubernetes providers:** [AWS EKS](https://aws.amazon.com/eks/), [Azure AKS](https://learn.microsoft.com/azure/aks/), [DigitalOcean Kubernetes](https://www.digitalocean.com/products/kubernetes).
+
+Using provider-specific services can lead to vendor lock-in.
 
 ## Chapter 1.
 
