@@ -37,6 +37,15 @@ spec:
                 secretKeyRef:
                   name: todo-postgres-secret
                   key: POSTGRES_DB
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
+              scheme: HTTP
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
           resources:
             requests:
               cpu: 10m

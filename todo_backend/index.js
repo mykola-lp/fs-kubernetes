@@ -48,6 +48,19 @@ const server = http.createServer(async (req, res) => {
   try {
     if (
       req.method === 'GET' &&
+      req.url === '/healthz'
+    ) {
+      await pool.query('SELECT 1');
+
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status: 'ok' }));
+
+      logRequest('GET', '/healthz', 200, 'database connection ok');
+      return;
+    }
+
+    if (
+      req.method === 'GET' &&
       req.url === '/todos'
     ) {
       const { rows } = await pool.query('SELECT id, content FROM todos ORDER BY id');
