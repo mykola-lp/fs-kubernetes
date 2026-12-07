@@ -44,3 +44,9 @@ spec:
             limits:
               cpu: 100m
               memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /pings
+              port: 3000
+            periodSeconds: 5
+            timeoutSeconds: 3
