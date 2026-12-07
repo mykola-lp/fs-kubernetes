@@ -12,6 +12,8 @@ const CACHE_MINUTES = Number(process.env.CACHE_MINUTES);
 const BACKEND_URL = process.env.BACKEND_URL;
 const IMAGE_URL = process.env.IMAGE_URL;
 
+let isHealthy = true;
+
 function renderHtml(todos) {
   const todoItems = todos.map((t) => `<li>${t.content}</li>`).join('\n');
 
@@ -99,6 +101,24 @@ function renderHtml(todos) {
             border-radius: 4px;
           }
 
+          .break-form {
+            margin-top: 2rem;
+          }
+
+          .break-button {
+            padding: 0.75rem 1.5rem;
+            background: #d9534f;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+          }
+
+          .break-button:hover {
+            background: #c9302c;
+          }
+
           @media (max-width: 600px) {
             img { width: 100%; }
           }
@@ -127,6 +147,12 @@ function renderHtml(todos) {
         <ul class="todo-list">
           ${todoItems}
         </ul>
+
+        <form class="break-form" action="/break" method="post">
+          <button type="submit" class="break-button">
+            break the app
+          </button>
+        </form>
       </body>
     </html>
   `;
@@ -221,7 +247,183 @@ function getBody(req) {
   });
 }
 
+function checkBackendHealth() {
+  return new Promise((resolve) => {
+    let healthUrl;
+
+    try {
+      healthUrl = new URL('/healthz', BACKEND_URL);
+    } catch {
+      resolve(false);
+      return;
+    }
+
+    const request = http.get(healthUrl, (backendRes) => {
+      backendRes.resume();
+      resolve(backendRes.statusCode === 200);
+    });
+
+    request.setTimeout(2000, () => {
+      request.destroy();
+      resolve(false);
+    });
+
+    request.on('error', () => resolve(false));
+  });
+}
+
+function renderFailureHtml() {
+  return `
+    <!DOCTYPE html>
+    <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <title>System Failure</title>
+
+        <style>
+          * {
+            box-sizing: border-box;
+          }
+
+          body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 50px 24px;
+            background: #fff6f6;
+            font-family: Arial, sans-serif;
+            color: #962323;
+          }
+
+          .failure-panel {
+            width: 100%;
+            max-width: 972px;
+            margin: 0 auto;
+            padding: 42px 32px;
+            background: #ffe8e8;
+            border: 2px solid #e9b3b3;
+            border-radius: 16px;
+            text-align: center;
+          }
+
+          h1 {
+            margin: 0 0 38px;
+            font-size: clamp(2.5rem, 6vw, 4rem);
+            line-height: 1.2;
+          }
+
+          p {
+            margin: 0;
+            font-size: clamp(1.1rem, 3vw, 2rem);
+            line-height: 1.4;
+          }
+
+          @media (max-width: 600px) {
+            .failure-panel {
+              padding: 32px 20px;
+            }
+
+            h1 {
+              margin-bottom: 24px;
+            }
+          }
+        </style>
+      </head>
+
+      <body>
+        <main class="failure-panel">
+          <h1>System Failure</h1>
+
+          <p>
+            The Todo App is currently unhealthy.
+            Please wait for recovery.
+          </p>
+        </main>
+
+        <script>
+          async function checkRecovery() {
+            try {
+              const response = await fetch('/healthz', {
+                cache: 'no-store'
+              });
+
+              if (response.ok) {
+                window.location.replace('/');
+                return;
+              }
+            } catch (error) {}
+
+            window.setTimeout(checkRecovery, 2000);
+          }
+
+          window.setTimeout(checkRecovery, 2000);
+        </script>
+      </body>
+    </html>
+  `;
+}
+
 const server = http.createServer(async (req, res) => {
+  if (
+    req.method === 'GET' &&
+    req.url === '/healthz'
+  ) {
+    const statusCode = isHealthy ? 200 : 500;
+
+    res.writeHead(statusCode, {
+      'Content-Type': 'application/json'
+    });
+
+    res.end(JSON.stringify({
+      status: isHealthy ? 'ok' : 'unhealthy'
+    }));
+
+    return;
+  }
+
+  if (
+    req.method === 'GET' &&
+    req.url === '/readyz'
+  ) {
+    const backendHealthy = isHealthy && await checkBackendHealth();
+    const ready = backendHealthy;
+
+    res.writeHead(ready ? 200 : 503, {
+      'Content-Type': 'application/json'
+    });
+
+    res.end(JSON.stringify({
+      status: ready ? 'ok' : 'unhealthy',
+      backend: backendHealthy ? 'connected' : 'unavailable'
+    }));
+
+    return;
+  }
+
+  if (
+    req.method === 'POST' &&
+    req.url === '/break'
+  ) {
+    isHealthy = false;
+
+    res.writeHead(200, {
+      'Content-Type': 'text/html'
+    });
+
+    res.end(renderFailureHtml());
+    return;
+  }
+
+  if (!isHealthy) {
+    res.writeHead(503, {
+      'Content-Type': 'text/html'
+    });
+
+    res.end(renderFailureHtml());
+    return;
+  }
+
   if (
     req.method === 'GET' &&
     req.url === '/'
