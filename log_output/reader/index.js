@@ -18,7 +18,59 @@ function getPingsCount() {
   });
 }
 
+function isPingpongAvailable() {
+  return new Promise((resolve) => {
+    let settled = false;
+
+    const finish = (healthy) => {
+      if (!settled) {
+        settled = true;
+        resolve(healthy);
+      }
+    };
+
+    const request = http.get('http://pingpong-svc:2347/pings', (response) => {
+      let data = '';
+
+      response.setEncoding('utf8');
+      response.on('data', (chunk) => {
+        data += chunk;
+      });
+
+      response.on('end', () => {
+        finish(
+          response.statusCode === 200 &&
+          /^[0-9]+$/.test(data.trim())
+        );
+      });
+
+      response.on('aborted', () => finish(false));
+      response.on('error', () => finish(false));
+    });
+
+    request.setTimeout(2000, () => {
+      request.destroy();
+      finish(false);
+    });
+
+    request.on('error', () => finish(false));
+  });
+}
+
 const server = http.createServer(async (req, res) => {
+  if (req.method === 'GET' && req.url === '/healthz') {
+    const healthy = await isPingpongAvailable();
+
+    res.writeHead(healthy ? 200 : 503, {
+      'Content-Type': 'text/plain',
+    });
+
+    res.end(
+      healthy ? 'Ping-pong is available' : 'Ping-pong is unavailable'
+    );
+    return;
+  }
+
   if (
     req.method === 'GET' &&
     (

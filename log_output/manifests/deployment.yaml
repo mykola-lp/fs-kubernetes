@@ -37,7 +37,7 @@ spec:
             - name: shared-status
               mountPath: /usr/src/app/files
         - name: reader
-          image: 572357/log-output-reader:3.2
+          image: 572357/log-output-reader:4.1
           imagePullPolicy: IfNotPresent
           env:
             - name: PORT
@@ -47,6 +47,12 @@ spec:
                 configMapKeyRef:
                   name: log-output-config
                   key: MESSAGE
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
+            periodSeconds: 5
+            timeoutSeconds: 3
           resources:
             requests:
               cpu: 10m

@@ -800,3 +800,25 @@ Add to your repository a picture of the logs when a new todo is created.
 **Release:** [tag 3.12](https://github.com/mykola-lp/fs-kubernetes/tree/3.12)
 
 </details>
+
+<details>
+
+<summary>4.1. Readines probe</summary>
+
+Create a ReadinessProbe for the Ping-pong application. It should be ready when it has a connection to the database.
+
+And another ReadinessProbe for Log output application. It should be ready when it can receive data from the Ping-pong application.
+
+Test that it works by applying everything but the database statefulset. The output of `kubectl get po` should look like this before the database is available:
+
+```text
+NAME                             READY   STATUS    RESTARTS   AGE
+logoutput-dep-7f49547cf4-ttj4f   1/2     Running   0          21s
+pingpong-dep-9b698d6fb-jdgq9     0/1     Running   0          21s
+```
+
+Adding the database should automatically move the READY states to 2/2 and 1/1 for Log output and Ping-pong respectively.
+
+**Release:** [tag 4.1](https://github.com/mykola-lp/fs-kubernetes/tree/4.1)
+
+</details>
