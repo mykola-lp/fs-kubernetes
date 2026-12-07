@@ -801,8 +801,11 @@ Add to your repository a picture of the logs when a new todo is created.
 
 </details>
 
-<details>
+## Chapter 5.
 
+### Update Strategies and Prometheus
+
+<details>
 <summary>4.1. Readines probe</summary>
 
 Create a ReadinessProbe for the Ping-pong application. It should be ready when it has a connection to the database.
@@ -820,5 +823,40 @@ pingpong-dep-9b698d6fb-jdgq9     0/1     Running   0          21s
 Adding the database should automatically move the READY states to 2/2 and 1/1 for Log output and Ping-pong respectively.
 
 **Release:** [tag 4.1](https://github.com/mykola-lp/fs-kubernetes/tree/4.1)
+
+</details>
+
+<details>
+<summary>4.2 The project, step 21</summary>
+
+Create the required probes and endpoint for The Project to ensure that it's working and connected to a database.
+
+Add a button to your app that can be used to "break" the app:
+
+![Example of Break the app button](assets/break-the-app-example.png)
+
+Pressing the button causes the normal operation of the app to stop:
+
+![Example of Sustem fauilure info](assets/system-failure-example.png)
+
+You may implement the feature, e.g., with a boolean variable that controls what the health check should respond with:
+
+```js
+let isHealthy = true
+
+// ...
+
+app.get("/healthz", (req, res) => {
+  if (!isHealthy) {
+    return res.status(500).json({ status: "unhealthy" })
+  }
+
+  return res.status(200).json({ status: "ok" })
+})
+```
+
+Ensure that once you "break" the app, a new pod will be started up soon and the app becomes healthy again.
+
+**Release:** [tag 4.2](https://github.com/mykola-lp/fs-kubernetes/tree/4.2)
 
 </details>
