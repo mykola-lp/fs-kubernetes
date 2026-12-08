@@ -806,7 +806,7 @@ Add to your repository a picture of the logs when a new todo is created.
 ### Update Strategies and Prometheus
 
 <details>
-<summary>4.1. Readines probe</summary>
+<summary>4.1 Readines probe</summary>
 
 Create a ReadinessProbe for the Ping-pong application. It should be ready when it has a connection to the database.
 
@@ -858,5 +858,48 @@ app.get("/healthz", (req, res) => {
 Ensure that once you "break" the app, a new pod will be started up soon and the app becomes healthy again.
 
 **Release:** [tag 4.2](https://github.com/mykola-lp/fs-kubernetes/tree/4.2)
+
+</details>
+
+<details>
+<summary>4.3. Prometheus</summary>
+
+Ok, we started up Prometheus in [Chapter 3](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026/chapter-3/monitoring), but we have barely scratched the surface. Let's do a single hands-on query to learn more.
+
+Start now Prometheus with Helm, and use port-forward to access the GUI website.
+
+This time, we will do the port forwarding through the service:
+
+```bash
+$ kubectl -n monitoring get svc
+NAME                            TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)    AGE
+grafana                         ClusterIP   34.118.228.120   <none>        80/TCP     159m
+prom-kube-state-metrics         ClusterIP   34.118.239.99    <none>        8080/TCP   160m
+prom-prometheus-node-exporter   ClusterIP   34.118.236.155   <none>        9100/TCP   160m
+prom-prometheus-pushgateway     ClusterIP   34.118.239.144   <none>        9091/TCP   160m
+prom-prometheus-server          ClusterIP   34.118.230.12    <none>        80/TCP     160m
+
+$ kubectl port-forward svc/prom-prometheus-server -n monitoring 9090:80
+Forwarding from 127.0.0.1:9090 -> 9090
+Forwarding from [::1]:9090 -> 9090
+Handling connection for 9090
+Handling connection for 9090
+```
+
+And now accessing http://localhost:9090 will allow us to write queries.
+
+Write a query that shows the number of pods created by StatefulSets in prometheus namespace. For the above setup the Value should be 3 different pods:
+
+![Example of Prometheus with Helm](assets/prometheus-with-helm.png)
+
+Query for "kube_pod_info" should have the required fields to filter through. See [documentation](https://prometheus.io/docs/prometheus/latest/querying/basics/) for help with querying.
+
+**Results:**
+
+![Result of Prometheus with Helm](assets/prometheus-with-helm-result0.png)
+
+![Result of Prometheus with Helm](assets/prometheus-with-helm-result1.png)
+
+**Release:** [tag 4.3](https://github.com/mykola-lp/fs-kubernetes/tree/4.3)
 
 </details>
