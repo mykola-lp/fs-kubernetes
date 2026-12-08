@@ -894,6 +894,12 @@ Write a query that shows the number of pods created by StatefulSets in prometheu
 
 Query for "kube_pod_info" should have the required fields to filter through. See [documentation](https://prometheus.io/docs/prometheus/latest/querying/basics/) for help with querying.
 
+**Results:**
+
+![Result of Prometheus with Helm](assets/prometheus-with-helm-result0.png)
+
+![Result of Prometheus with Helm](assets/prometheus-with-helm-result1.png)
+
 **Release:** [tag 4.3](https://github.com/mykola-lp/fs-kubernetes/tree/4.3)
 
 </details>
