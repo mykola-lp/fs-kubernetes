@@ -947,15 +947,21 @@ The rollout starts with a 50% Canary step. Before promoting the new version, Arg
 
 The query returned a total CPU usage rate of approximately `0.0152` cores, below the configured threshold of `0.05`.
 
+![Prometheus CPU usage across the exercises namespace](pingpong/docs/4.4-prometheus-cpu.png)
+
 **2. Successful Canary update**
 
 With the threshold set to `0.05`, all five analysis measurements passed. The AnalysisRun completed successfully, allowing the rollout to proceed.
+
+![Successful Canary analysis](pingpong/docs/4.4-canary-success.png)
 
 **3. Automatic rollback**
 
 To verify the rollback mechanism, the CPU threshold was temporarily lowered to `0.001`, below the observed CPU usage.
 
 The Prometheus analysis failed, causing Argo Rollouts to abort the update. The Canary ReplicaSet was scaled down, while the previous stable ReplicaSet remained healthy with both replicas available.
+
+![Failed Canary analysis and automatic rollback](pingpong/docs/4.4-canary-rollback.png)
 
 **Release:** [tag 4.4](https://github.com/mykola-lp/fs-kubernetes/tree/4.4)
 
