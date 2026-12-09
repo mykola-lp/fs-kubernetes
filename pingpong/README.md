@@ -71,3 +71,11 @@ In the browser: `http://localhost:8081/pingpong` — each page refresh increases
 ![pingpong_output result2](./docs/3.2-result-browser2.png)
 
 ![pingpong_output result3](./docs/3.2-result-browser3.png)
+
+### #4.4
+
+![pingpong_output result0](./docs/4.4-prometheus-cpu.png)
+
+![pingpong_output result2](./docs/4.4-canary-success.png)
+
+![pingpong_output result1](./docs/4.4-canary-rollback.png)

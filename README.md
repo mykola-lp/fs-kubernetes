@@ -903,3 +903,60 @@ Query for "kube_pod_info" should have the required fields to filter through. See
 **Release:** [tag 4.3](https://github.com/mykola-lp/fs-kubernetes/tree/4.3)
 
 </details>
+
+<details>
+<summary>4.4. Your canary</summary>
+
+Create an AnalysisTemplate for the Ping-pong application that monitors the total CPU usage of all containers in the `exercises` namespace. If the CPU usage rate exceeds the configured threshold within 5 minutes, the update must be rolled back.
+
+**Implementation**
+
+Replaced the Ping-pong Deployment with an Argo Rollouts Rollout using the Canary strategy.
+
+The AnalysisTemplate queries Prometheus to calculate the sum of CPU usage rates across all containers in the `exercises` namespace:
+
+```promql
+sum(
+  rate(
+    container_cpu_usage_seconds_total{
+      namespace="exercises",
+      container!="",
+      container!="POD"
+    }[5m]
+  )
+)
+```
+
+The analysis configuration uses the following parameters:
+
+| Parameter              |        Value |
+| ---------------------- | -----------: |
+| CPU usage threshold    | `0.05` cores |
+| Prometheus range       |         `5m` |
+| Initial delay          |         `1m` |
+| Analysis interval      |         `1m` |
+| Number of measurements |          `5` |
+| Failure limit          |          `0` |
+| Canary weight          |        `50%` |
+
+The rollout starts with a 50% Canary step. Before promoting the new version, Argo Rollouts runs the Prometheus analysis. If any measurement exceeds the CPU threshold, the AnalysisRun fails and the rollout is automatically aborted, preserving the previous stable version.
+
+**Results**
+
+**1. Prometheus CPU usage**
+
+The query returned a total CPU usage rate of approximately `0.0152` cores, below the configured threshold of `0.05`.
+
+**2. Successful Canary update**
+
+With the threshold set to `0.05`, all five analysis measurements passed. The AnalysisRun completed successfully, allowing the rollout to proceed.
+
+**3. Automatic rollback**
+
+To verify the rollback mechanism, the CPU threshold was temporarily lowered to `0.001`, below the observed CPU usage.
+
+The Prometheus analysis failed, causing Argo Rollouts to abort the update. The Canary ReplicaSet was scaled down, while the previous stable ReplicaSet remained healthy with both replicas available.
+
+**Release:** [tag 4.4](https://github.com/mykola-lp/fs-kubernetes/tree/4.4)
+
+</details>
