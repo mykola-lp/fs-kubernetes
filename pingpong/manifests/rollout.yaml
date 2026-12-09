@@ -1,10 +1,11 @@
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
 metadata:
-  name: pingpong-dep
+  name: pingpong-rollout
   namespace: exercises
 spec:
-  replicas: 1
+  replicas: 2
+  revisionHistoryLimit: 3
   selector:
     matchLabels:
       app: pingpong
@@ -50,3 +51,12 @@ spec:
               port: 3000
             periodSeconds: 5
             timeoutSeconds: 3
+  strategy:
+    canary:
+      maxSurge: 1
+      maxUnavailable: 0
+      steps:
+        - setWeight: 50
+        - analysis:
+            templates:
+              - templateName: pingpong-cpu-usage
