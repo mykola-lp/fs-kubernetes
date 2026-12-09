@@ -1,0 +1,26 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: pingpong-cpu-usage
+  namespace: exercises
+spec:
+  metrics:
+    - name: namespace-cpu-usage
+      initialDelay: 1m
+      interval: 1m
+      count: 5
+      successCondition: result[0] <= 0.05
+      failureLimit: 0
+      provider:
+        prometheus:
+          address: http://prom-prometheus-server.monitoring.svc.cluster.local
+          query: |
+            sum(
+              rate(
+                container_cpu_usage_seconds_total{
+                  namespace="exercises",
+                  container!="",
+                  container!="POD"
+                }[5m]
+              )
+            )
