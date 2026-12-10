@@ -15,7 +15,14 @@ const IMAGE_URL = process.env.IMAGE_URL;
 let isHealthy = true;
 
 function renderHtml(todos) {
-  const todoItems = todos.map((t) => `<li>${t.content}</li>`).join('\n');
+  const todoItems = todos.map((t) => {
+    const todoContent = t.done ? `<del>${t.content}</del>` : t.content;
+    const todoAction = t.done
+      ? '<strong class="todo-status">Done</strong>'
+      : `<button type="button" class="done-button" data-todo-id="${t.id}">Mark done</button>`;
+
+    return `<li class="todo-item"><span>${todoContent}</span>${todoAction}</li>`;
+  }).join('\n');
 
   return `
     <!DOCTYPE html>
@@ -94,11 +101,39 @@ function renderHtml(todos) {
           }
 
           .todo-list li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
             background: #f5f5f5;
             border-left: 4px solid #4caf50;
             padding: 1rem;
             margin-bottom: 0.75rem;
             border-radius: 4px;
+          }
+
+          .done-button {
+            flex-shrink: 0;
+            padding: 0.5rem 1rem;
+            background: #4caf50;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+          }
+
+          .done-button:hover {
+            background: #43a047;
+          }
+
+          .done-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+          }
+
+          .todo-status {
+            flex-shrink: 0;
+            color: #2e7d32;
           }
 
           .break-form {
@@ -153,6 +188,29 @@ function renderHtml(todos) {
             break the app
           </button>
         </form>
+
+        <script>
+          document.querySelectorAll('.done-button').forEach((button) => {
+            button.addEventListener('click', async () => {
+              button.disabled = true;
+
+              try {
+                const response = await fetch('/todos/' + button.dataset.todoId, {
+                  method: 'PUT'
+                });
+
+                if (!response.ok) {
+                  throw new Error('Todo update failed');
+                }
+
+                window.location.reload();
+              } catch {
+                button.disabled = false;
+                alert('Could not mark this todo as done.');
+              }
+            });
+          });
+        </script>
       </body>
     </html>
   `;
@@ -234,6 +292,34 @@ function postTodo(content) {
     });
 
     req.write(postData);
+    req.end();
+  });
+}
+
+function putTodoDone(id) {
+  return new Promise((resolve, reject) => {
+    const url = new URL(BACKEND_URL);
+    const path = `${url.pathname.replace(/\/$/, '')}/${id}${url.search}`;
+
+    const options = {
+      hostname: url.hostname,
+      port: url.port,
+      path,
+      method: 'PUT'
+    };
+
+    const req = http.request(options, (backendRes) => {
+      let data = '';
+
+      backendRes.on('data', (chunk) => (data += chunk));
+      backendRes.on('end', () => resolve({
+        statusCode: backendRes.statusCode,
+        contentType: backendRes.headers['content-type'] || 'application/json',
+        body: data
+      }));
+    });
+
+    req.on('error', reject);
     req.end();
   });
 }
@@ -446,6 +532,30 @@ const server = http.createServer(async (req, res) => {
 
     res.writeHead(302, { Location: '/' });
     res.end();
+    return;
+  }
+
+  const todoIdMatch = req.url.match(/^\/todos\/(\d+)$/);
+
+  if (req.method === 'PUT' && todoIdMatch) {
+    try {
+      const result = await putTodoDone(todoIdMatch[1]);
+
+      res.writeHead(result.statusCode || 502, {
+        'Content-Type': result.contentType
+      });
+
+      res.end(result.body);
+    } catch (error) {
+      console.error('Todo update failed:', error);
+
+      res.writeHead(502, {
+        'Content-Type': 'application/json'
+      });
+
+      res.end(JSON.stringify({ error: 'Todo backend unavailable' }));
+    }
+
     return;
   }
 

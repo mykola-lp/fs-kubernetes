@@ -19,6 +19,10 @@ async function initDb(retries = 30) {
       await pool.query(
         'CREATE TABLE IF NOT EXISTS todos (id SERIAL PRIMARY KEY, content VARCHAR(140) NOT NULL)'
       );
+
+      await pool.query(
+        'ALTER TABLE todos ADD COLUMN IF NOT EXISTS done BOOLEAN NOT NULL DEFAULT FALSE'
+      );
       console.log('Database is ready');
       return;
     } catch (err) {
@@ -63,7 +67,7 @@ const server = http.createServer(async (req, res) => {
       req.method === 'GET' &&
       req.url === '/todos'
     ) {
-      const { rows } = await pool.query('SELECT id, content FROM todos ORDER BY id');
+      const { rows } = await pool.query('SELECT id, content, done FROM todos ORDER BY id');
 
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(rows));
@@ -93,7 +97,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       const { rows } = await pool.query(
-        'INSERT INTO todos (content) VALUES ($1) RETURNING id, content',
+        'INSERT INTO todos (content) VALUES ($1) RETURNING id, content, done',
         [content]
       );
 
@@ -101,6 +105,39 @@ const server = http.createServer(async (req, res) => {
       res.end(JSON.stringify(rows[0]));
 
       logRequest('POST', '/todos', 201, `created todo id=${rows[0].id}`);
+      return;
+    }
+
+    const todoIdMatch = req.url.match(/^\/todos\/(\d+)$/);
+
+    if (req.method === 'PUT' && todoIdMatch) {
+      const id = Number(todoIdMatch[1]);
+
+      if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('Invalid todo id');
+
+        logRequest('PUT', req.url, 404, 'invalid todo id');
+        return;
+      }
+
+      const { rows } = await pool.query(
+        'UPDATE todos SET done = TRUE WHERE id = $1 RETURNING id, content, done',
+        [id]
+      );
+
+      if (rows.length === 0) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('Todo not found');
+
+        logRequest('PUT', req.url, 404, `todo id=${id} not found`);
+        return;
+      }
+
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(rows[0]));
+
+      logRequest('PUT', req.url, 200, `marked todo id=${id} as done`);
       return;
     }
 

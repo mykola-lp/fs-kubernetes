@@ -966,3 +966,16 @@ The Prometheus analysis failed, causing Argo Rollouts to abort the update. The C
 **Release:** [tag 4.4](https://github.com/mykola-lp/fs-kubernetes/tree/4.4)
 
 </details>
+
+<details>
+<summary>4.5. The project, step 22</summary>
+
+Speaking of updating. Our todo application could use "Done" field for todos that are already done. It should be a PUT request to `/todos/<id>`.
+
+After this exercise, your app could look something like this:
+
+![Example of Todo App](assets/the-project-step22-done.png)
+
+**Release:** [tag 4.5](https://github.com/mykola-lp/fs-kubernetes/tree/4.5)
+
+</details>
