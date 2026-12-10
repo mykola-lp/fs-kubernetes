@@ -201,7 +201,7 @@ Using provider-specific services can lead to vendor lock-in.
 ### First Deploy
 
 <details>
-<summary>1.1 Getting started</summary>
+<summary>1.1. Getting started</summary>
 
 **Exercises can be done with any language and framework you want.**
 
@@ -226,7 +226,7 @@ As an answer, give the link to the GitHub release that corresponds to the exerci
 </details>
 
 <details>
-<summary>1.2 The project, step 1</summary>
+<summary>1.2. The project, step 1</summary>
 
 **Let's get started!**
  
@@ -239,7 +239,7 @@ You will not have access to the port when it is running in Kubernetes yet. We wi
 </details>
 
 <details>
-<summary>1.3 Declarative approach</summary>
+<summary>1.3. Declarative approach</summary>
 
 In your "Log output" application create a folder for manifests and move your deployment into a declarative file.
 
@@ -250,7 +250,7 @@ Make sure everything still works by restarting and following logs.
 </details>
 
 <details>
-<summary>1.4 The project, step 2</summary>
+<summary>1.4. The project, step 2</summary>
 
 Create a deployment.yaml for the course project (that you started in Exercise 1.2.)
 
@@ -263,7 +263,7 @@ You won't have access to the port yet but that'll come soon.
 ### Introduction to Networking
 
 <details>
-<summary>1.5 The project, step 3</summary>
+<summary>1.5. The project, step 3</summary>
 
 Make the project respond something to a GET request sent to the / url of the project. A simple HTML page is good, or you can deploy something more complex, like a single-page application.
 
@@ -276,7 +276,7 @@ Use `kubectl port-forward` to confirm that the project is accessible and works i
 </details>
 
 <details>
-<summary>1.6 The project, step 4</summary>
+<summary>1.6. The project, step 4</summary>
 
 Use a NodePort Service to enable access to the project.
 
@@ -285,7 +285,7 @@ Use a NodePort Service to enable access to the project.
 </details>
 
 <details>
-<summary>1.7 External access with Ingress</summary>
+<summary>1.7. External access with Ingress</summary>
 
 "Log output" application currently outputs a timestamp and a random string (that it creates on startup) to the logs.
 
@@ -298,7 +298,7 @@ You can just store the random string to the memory.
 </details>
 
 <details>
-<summary>1.8 The project, step 5</summary>
+<summary>1.8. The project, step 5</summary>
 
 Switch to using Ingress instead of NodePort to access the project. You can delete the Ingress of the "Log output" application so they don't interfere with this exercise. We'll look more into paths and routing in the next exercise, and at that point, you can configure the project to run with the "Log output" application side by side.
 
@@ -307,7 +307,7 @@ Switch to using Ingress instead of NodePort to access the project. You can delet
 </details>
 
 <details>
-<summary>1.9 More services</summary>
+<summary>1.9. More services</summary>
 
 Develop a second application that simply responds with "pong 0" to a GET request and increases a counter (the 0) so that you can see how many requests have been sent. The counter should be in memory so it may reset at some point.
 
@@ -322,7 +322,7 @@ In future exercises, this second application will be referred to as "ping-pong a
 ### Introduction to Storage
 
 <details>
-<summary>1.10 Even more services</summary>
+<summary>1.10. Even more services</summary>
 
 Split the "Log output" application into two different containers within a single pod:
 
@@ -334,7 +334,7 @@ Split the "Log output" application into two different containers within a single
 </details>
 
 <details>
-<summary>1.11 Persisting data</summary>
+<summary>1.11. Persisting data</summary>
 
 Let's share data between "Ping-pong" and "Log output" applications using persistent volumes. Create both a PersistentVolume and PersistentVolumeClaim and alter the Deployment to utilize it. As PersistentVolumes are often maintained by cluster administrators rather than developers and those are not application specific you should keep the definition for those separated, perhaps in own folder.
 
@@ -345,7 +345,7 @@ Save the number of requests to the "Ping-pong" application into a file in the vo
 </details>
 
 <details>
-<summary>1.12 The project, step 6</summary>
+<summary>1.12. The project, step 6</summary>
 
 Since the project looks a bit boring right now, let's add a picture!
 
@@ -360,7 +360,7 @@ The best way to test what happens when your container shuts down is likely by sh
 </details>
 
 <details>
-<summary>1.13 The project, step 7</summary>
+<summary>1.13. The project, step 7</summary>
 
 It is time to start adding some real functionality to our project! As promised earlier, the project shall have a todo app functionality. So in this exercise
 
@@ -377,7 +377,7 @@ It is time to start adding some real functionality to our project! As promised e
 ### Networking between pods
 
 <details>
-<summary>2.1 Connecting pods</summary>
+<summary>2.1. Connecting pods</summary>
 
 Connect the Log output application and the Ping pong application with HTTP. So, instead of sharing data via files, use an HTTP GET endpoint in the Ping pong app to respond with the number of pongs for the Log output app. Remove the volume between the two applications for the time being.
 
@@ -393,7 +393,7 @@ Ping / Pongs: 3
 </details>
 
 <details>
-<summary>2.2 The project, step 8</summary>
+<summary>2.2. The project, step 8</summary>
 
 Let us get back to our Project. In the last exercise of the previous Chapter, we added a random pic and a form for creating todos to the app. The next step is to create a new service that takes care of saving the todo items.
 
@@ -416,7 +416,7 @@ This happens because once a local persistent volume is released, it cannot be re
 ### Organizing a cluster
 
 <details>
-<summary>2.3 Keep them separated</summary>
+<summary>2.3. Keep them separated</summary>
 
 Create a namespace called exercises for the applications in the exercises. Move the "Log output" and "Ping-pong" to that namespace and use that in the future for all of the exercises, except the project that shall have a separate namespace. You can follow the course material using the default namespace.
 
@@ -425,7 +425,7 @@ Create a namespace called exercises for the applications in the exercises. Move 
 </details>
 
 <details>
-<summary>2.4 The project, step 9</summary>
+<summary>2.4. The project, step 9</summary>
 
 Create a namespace called project for the project and move everything related to the project to that namespace. Use the new namespace in the future for all the project related exercises.
 
@@ -436,7 +436,7 @@ Create a namespace called project for the project and move everything related to
 ### Configuring applications
 
 <details>
-<summary>2.5 Documentation and ConfigMaps</summary>
+<summary>2.5. Documentation and ConfigMaps</summary>
 
 Use the official Kubernetes documentation for this exercise:
 
@@ -471,7 +471,7 @@ Ping / Pongs: 3
 
 <details>
 
-<summary>2.6 The project, step 10</summary>
+<summary>2.6. The project, step 10</summary>
 
 Make sure that your project has no hard coded ports, URLs, or other configurations in the source code. Pass all the configurations to pods as env variables that are defined either in a ConfigMap or in Deployments.
 
@@ -482,7 +482,7 @@ Make sure that your project has no hard coded ports, URLs, or other configuratio
 ### StatefulSets and Jobs
 
 <details>
-<summary>2.7 Stateful applications</summary>
+<summary>2.7. Stateful applications</summary>
 
 Run a [Postgres database](https://hub.docker.com/_/postgres) as a stateful set (with one replica) and save the Ping-pong application counter into the database.
 
@@ -503,7 +503,7 @@ Did not find any relations.
 </details>
 
 <details>
-<summary>2.8 The project, step 11</summary>
+<summary>2.8. The project, step 11</summary>
 
 Create a database and save the todos there. Again, the database should be defined as a stateful set with one replica.
 
@@ -514,7 +514,7 @@ Use Secrets and/or ConfigMaps to have the backend access the database.
 </details>
 
 <details>
-<summary>2.9 The project, step 12</summary>
+<summary>2.9. The project, step 12</summary>
 
 Create a CronJob that generates a new todo every hour to remind you to do 'Read <URL>', here <URL> is a Wikipedia article that was decided by the job randomly. It does not have to be a hyperlink, the user can copy-paste the URL from the todo.
 
@@ -529,7 +529,7 @@ Create a CronJob that generates a new todo every hour to remind you to do 'Read 
 ### Monitoring
 
 <details>
-<summary>2.10 The project, step 13</summary>
+<summary>2.10. The project, step 13</summary>
 
 The project could really use logging.
 
@@ -546,7 +546,7 @@ Set the limit of 140 characters for todos in the backend as well. Use Postman or
 ### Introduction to Google Kubernetes Engine
 
 <details>
-<summary>3.1 Pingpong GKE</summary>
+<summary>3.1. Pingpong GKE</summary>
 
 Deploy Ping-pong application into GKE.
 
@@ -557,7 +557,7 @@ In this exercise use a LoadBalancer service to expose the service.
 </details>
 
 <details>
-<summary>3.2 Back to Ingress</summary>
+<summary>3.2. Back to Ingress</summary>
 
 Deploy the "Log output" and "Ping-pong" applications into GKE and expose it with Ingress.
 
@@ -570,7 +570,7 @@ Note that Ingress expects a service to give a successful response in the path / 
 </details>
 
 <details>
-<summary>3.3 To the Gateway</summary>
+<summary>3.3. To the Gateway</summary>
 
 Replace the Ingress with Gateway API in the "Log output" and "Ping-pong" applications.
 
@@ -581,7 +581,7 @@ See the [Gateway API HTTP routing guide](https://gateway-api.sigs.k8s.io/guides/
 </details>
 
 <details>
-<summary>3.4 Rewritten routing</summary>
+<summary>3.4. Rewritten routing</summary>
 
 After the previous exercise, your ping-pong app now most likely needs to respond to the URL `/pingpong` to work in the cluster setup.
 
@@ -598,7 +598,7 @@ See the [Gateway API HTTP redirect and rewrite guide](https://gateway-api.sigs.k
 ### Deployment Pipeline
 
 <details>
-<summary>3.5 The project, step 14</summary>
+<summary>3.5. The project, step 14</summary>
 
 Configure the Todo Project to use Kustomize and deploy it to Google Kubernetes Engine (GKE).
 
@@ -676,7 +676,7 @@ The external IP address is assigned by GKE and can be retrieved from the Ingress
 </details>
 
 <details>
-<summary>3.6 The project, step 15</summary>
+<summary>3.6. The project, step 15</summary>
 
 Setup automatic deployment for the project as well.
 
@@ -687,7 +687,7 @@ If your pod uses a Persistent Volume Claim access mode [ReadWriteOnce (opens in 
 </details>
 
 <details>
-<summary>3.7 The project, step 16</summary>
+<summary>3.7. The project, step 16</summary>
 
 Improve the deployment so that each branch creates a separate environment. The `main` branch should still be deployed in the namespace `project`.
 
@@ -708,7 +708,7 @@ Deployments use the `GKE_PROJECT` GitHub Environment and Google Cloud Workload I
 </details>
 
 <details>
-<summary>3.8 The project, step 17</summary>
+<summary>3.8. The project, step 17</summary>
 
 Finally, create a new workflow so that deleting a branch deletes the environment.
 
@@ -719,7 +719,7 @@ Finally, create a new workflow so that deleting a branch deletes the environment
 ### GKE features
 
 <details>
-<summary>3.9 DBaaS vs DIY</summary>
+<summary>3.9. DBaaS vs DIY</summary>
 
 Do a pros/cons comparison of the solutions in terms of meaningful differences. This includes at least the required work and costs to initialize, as well as the maintenance. Backup methods and their ease of usage should be considered as well.
 
@@ -757,7 +757,7 @@ The current DIY PostgreSQL manifests provide persistent storage but do not confi
 </details>
 
 <details>
-<summary>3.10 The project, step 18</summary>
+<summary>3.10. The project, step 18</summary>
 
 In [part 3: StatefulSets and Jobs](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026/chapter-3/statefulsets-and-jobs) we created a Job that used [`pg_dump`](https://www.postgresql.org/docs/16/app-pgdump.html) to create a database backup, but the backup was not saved anywhere.
 
@@ -778,7 +778,7 @@ The recommended approach is [Workload Identity Federation for GKE](https://docs.
 </details>
 
 <details>
-<summary>3.11 The project, step 19</summary>
+<summary>3.11. The project, step 19</summary>
 
 Set sensible CPU and memory requests and limits for the Todo Project workloads. Use `kubectl top pods` to inspect current resource usage and adjust the values based on observed workload behavior.
 
@@ -787,7 +787,7 @@ Set sensible CPU and memory requests and limits for the Todo Project workloads. 
 </details>
 
 <details>
-<summary>3.12 The project, step 20</summary>
+<summary>3.12. The project, step 20</summary>
 
 GKE includes monitoring systems already so we can just enable the monitoring.
 
@@ -806,7 +806,7 @@ Add to your repository a picture of the logs when a new todo is created.
 ### Update Strategies and Prometheus
 
 <details>
-<summary>4.1 Readines probe</summary>
+<summary>4.1. Readines probe</summary>
 
 Create a ReadinessProbe for the Ping-pong application. It should be ready when it has a connection to the database.
 
@@ -827,7 +827,7 @@ Adding the database should automatically move the READY states to 2/2 and 1/1 fo
 </details>
 
 <details>
-<summary>4.2 The project, step 21</summary>
+<summary>4.2. The project, step 21</summary>
 
 Create the required probes and endpoint for The Project to ensure that it's working and connected to a database.
 
@@ -977,5 +977,24 @@ After this exercise, your app could look something like this:
 ![Example of Todo App](assets/the-project-step22-done.png)
 
 **Release:** [tag 4.5](https://github.com/mykola-lp/fs-kubernetes/tree/4.5)
+
+</details>
+
+<details>
+<summary>4.6. The project, step 23</summary>
+
+Create a new separate service for sending status messages of the todos to some chat service. Let's call the new service "broadcaster".
+
+1. The backend should send a message to NATS on saving or updating todos.
+2. The broadcaster should subscribe to NATS messages.
+3. The broadcaster should send the message forward to an external service in a format they support.
+
+External service: Discord, Telegram, Slack, or Generic with URL env variable and payload.
+
+The broadcaster should scale without sending message multiple times. Test it can run with 6 replicas without issues. Messages only have to be sent if services are working correctly. Randomly missing message is okay but duplicate is not.
+
+![Discord todo notifications](assets/the-project-step23-discord.gif)
+
+**Release:** [tag 4.6](https://github.com/mykola-lp/fs-kubernetes/tree/4.6)
 
 </details>
