@@ -980,6 +980,8 @@ After this exercise, your app could look something like this:
 
 </details>
 
+### Messaging systems
+
 <details>
 <summary>4.6. The project, step 23</summary>
 
