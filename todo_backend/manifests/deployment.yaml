@@ -20,6 +20,8 @@ spec:
           env:
             - name: PORT
               value: "3000"
+            - name: NATS_URL
+              value: "nats://my-nats.nats.svc.cluster.local:4222"
             - name: POSTGRES_HOST
               value: todo-postgres-svc
             - name: POSTGRES_USER

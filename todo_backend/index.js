@@ -3,6 +3,10 @@ const { Pool } = require('pg');
 
 const PORT = process.env.PORT || 3000;
 
+const NATS_URL = process.env.NATS_URL || 'nats://my-nats.nats.svc.cluster.local:4222';
+
+let natsConnection;
+
 const pool = new Pool({
   host: process.env.POSTGRES_HOST,
   port: Number(process.env.POSTGRES_PORT) || 5432,
@@ -31,6 +35,33 @@ async function initDb(retries = 30) {
     }
   }
   throw new Error('Could not connect to the database');
+}
+
+async function initNats() {
+  const { connect } = await import('@nats-io/transport-node');
+
+  natsConnection = await connect({
+    servers: NATS_URL,
+    waitOnFirstConnect: true,
+  });
+
+  natsConnection.closed().then((err) => {
+    if (err) {
+      console.error(`NATS connection closed: ${err.message}`);
+    }
+  });
+
+  console.log(`Connected to NATS at ${NATS_URL}`);
+}
+
+function publishTodoEvent(subject, todo) {
+  try {
+    natsConnection.publish(subject, JSON.stringify(todo));
+
+    console.log(`Published ${subject} for todo id=${todo.id}`);
+  } catch (err) {
+    console.error(`Failed to publish ${subject}: ${err.message}`);
+  }
 }
 
 function getBody(req) {
@@ -101,6 +132,8 @@ const server = http.createServer(async (req, res) => {
         [content]
       );
 
+      publishTodoEvent('todos.created', rows[0]);
+
       res.writeHead(201, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(rows[0]));
 
@@ -134,6 +167,8 @@ const server = http.createServer(async (req, res) => {
         return;
       }
 
+      publishTodoEvent('todos.updated', rows[0]);
+
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(rows[0]));
 
@@ -155,6 +190,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 initDb()
+  .then(() => initNats())
   .then(() => {
     server.listen(PORT, () => {
       console.log(`Server started in port ${PORT}`);
