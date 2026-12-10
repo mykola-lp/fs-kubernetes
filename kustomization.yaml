@@ -19,6 +19,9 @@ resources:
   - todo_backend/manifests/postgres/service.yaml
   - todo_backend/manifests/postgres/statefulset.yaml
 
+  # Broadcaster
+  - broadcaster/manifests/deployment.yaml
+
   # Todo CronJob
   - todo_cronjob/manifests/configmap.yaml
   - todo_cronjob/manifests/cronjob.yaml

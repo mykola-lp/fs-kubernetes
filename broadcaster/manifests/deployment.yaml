@@ -16,7 +16,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: broadcaster
-          image: broadcaster:step23-test
+          image: broadcaster:step23-embed-test
           imagePullPolicy: IfNotPresent
           env:
             - name: NATS_URL

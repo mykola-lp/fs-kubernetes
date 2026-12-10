@@ -23,14 +23,37 @@ function validateTodo(todo) {
 }
 
 function createDiscordMessage(subject, todo) {
-  const action = subject === 'todos.created' ? 'created' : 'updated';
+  const isCreated = subject === 'todos.created';
 
   return {
-    username: 'Todos Broadcaster',
-    content: `Todo ${action}: ${todo.content} (ID: ${todo.id}, done: ${todo.done ? 'yes' : 'no'})`,
-    allowed_mentions: {
-      parse: [],
-    },
+    username: 'Kubernetes Todo Broadcaster',
+    embeds: [
+      {
+        title: `${isCreated ? '🆕' : '🔄'} TODO ${isCreated ? 'CREATED' : 'UPDATED'}`,
+        description: '☸️ **DEVOPS WITH KUBERNETES 2026**',
+        color: isCreated ? 0x2ecc71 : 0x3498db,
+        fields: [
+          {
+            name: 'Task',
+            value: todo.content,
+            inline: false,
+          },
+          {
+            name: 'Todo ID',
+            value: String(todo.id),
+            inline: true,
+          },
+          {
+            name: 'Status',
+            value: todo.done ? '✅ Completed' : '⏳ Pending',
+            inline: true,
+          },
+        ],
+        footer: {
+          text: 'Exercise 4.6 · The Project · Step 23',
+        },
+      },
+    ],
   };
 }
 
