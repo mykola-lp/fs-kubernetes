@@ -1,86 +1,27 @@
-name: Deploy project to GKE
+name: Build and update GitOps manifests
 
 on:
   push:
     branches:
-      - '**'
+      - main
   workflow_dispatch:
 
 concurrency:
-  group: gke-project-deployment-${{ github.ref }}
+  group: gitops-project-build-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Build and deploy
-    # GKE is no longer used for current course exercises, so skip deployment to avoid blocking PR merges.
-    if: github.ref == 'refs/heads/main'
+  build-and-update:
+    name: Build images and update kustomization
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
-    environment:
-      name: GKE_PROJECT
-
     permissions:
-      contents: read
-      id-token: write
-
-    env:
-      IMAGE_TAG: ${{ github.sha }}
+      contents: write
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-
-      - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v3
-        with:
-          project_id: ${{ vars.GKE_PROJECT_ID }}
-          workload_identity_provider: ${{ secrets.WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ secrets.SERVICE_ACCOUNT }}
-
-      - name: Get GKE credentials
-        uses: google-github-actions/get-gke-credentials@v3
-        with:
-          cluster_name: dwk-cluster
-          location: europe-north1-b
-          project_id: ${{ vars.GKE_PROJECT_ID }}
-
-      - name: Set up Kustomize
-        uses: imranismail/setup-kustomize@v3
-
-      - name: Select deployment namespace
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          if [[ "$GITHUB_REF_NAME" == "main" ]]; then
-            namespace="project"
-          else
-            branch="$GITHUB_REF_NAME"
-
-            slug="$(printf '%s' "$branch" \
-              | tr '[:upper:]' '[:lower:]' \
-              | sed -E 's/[^a-z0-9-]+/-/g; s/-+/-/g; s/^-|-$//g')"
-
-            slug="${slug:0:46}"
-            slug="${slug%-}"
-            [[ -n "$slug" ]] || slug="branch"
-
-            suffix="$(printf '%s' "$branch" | sha256sum | cut -c1-16)"
-            namespace="${slug}-${suffix}"
-          fi
-
-          if (( ${#namespace} > 63 )) || [[ ! "$namespace" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]]; then
-            echo "Invalid Kubernetes namespace: $namespace" >&2
-            exit 1
-          fi
-
-          echo "Deployment namespace: $namespace"
-          echo "K8S_NAMESPACE=$namespace" >> "$GITHUB_ENV"
-
-          kubectl create namespace "$namespace" --dry-run=client -o yaml | kubectl apply -f -
-          kustomize edit set namespace "$namespace"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
@@ -112,43 +53,26 @@ jobs:
           push: true
           tags: 572357/todo-cronjob:${{ github.sha }}
 
+      - name: Build and push Broadcaster
+        uses: docker/build-push-action@v7
+        with:
+          context: ./broadcaster
+          push: true
+          tags: 572357/broadcaster:${{ github.sha }}
+
+      - name: Set up Kustomize
+        uses: imranismail/setup-kustomize@v3
+
       - name: Update Kustomize image tags
         run: |
-          python3 - <<'PY'
-          import os
-          import re
-          from pathlib import Path
+          kustomize edit set image \
+            todo-app=572357/todo-app:${{ github.sha }} \
+            todo-backend=572357/todo-backend:${{ github.sha }} \
+            todo-cronjob=572357/todo-cronjob:${{ github.sha }} \
+            broadcaster=572357/broadcaster:${{ github.sha }}
 
-          path = Path("kustomization.yaml")
-          content = path.read_text()
-          image_tag = os.environ["IMAGE_TAG"]
-
-          updated, count = re.subn(
-              r"(?m)^([ \t]*newTag:[ \t]*).+$",
-              lambda match: f'{match.group(1)}"{image_tag}"',
-              content,
-          )
-
-          if count != 3:
-              raise SystemExit(
-                  f"Expected to update 3 image tags, updated {count}"
-              )
-
-          path.write_text(updated)
-          PY
-
-      - name: Deploy to GKE
-        run: kubectl apply -k .
-
-      - name: Deploy PostgreSQL backup CronJob (main only)
-        if: github.ref == 'refs/heads/main'
-        run: kubectl apply -k todo_backend/manifests/postgres/backup
-
-      - name: Verify Todo App rollout
-        run: kubectl rollout status deployment/todo-app-dep -n "$K8S_NAMESPACE" --timeout=180s
-
-      - name: Verify Todo Backend rollout
-        run: kubectl rollout status deployment/todo-backend-dep -n "$K8S_NAMESPACE" --timeout=180s
-
-      - name: Show deployed resources
-        run: kubectl get pods,services,pvc -n "$K8S_NAMESPACE"
+      - name: Commit and push updated kustomization.yaml
+        uses: EndBug/add-and-commit@v9
+        with:
+          add: kustomization.yaml
+          message: "chore(gitops): update image tags to ${{ github.sha }}"
