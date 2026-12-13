@@ -30,6 +30,7 @@ spec:
                 secretKeyRef:
                   name: discord-webhook-secret
                   key: DISCORD_WEBHOOK_URL
+                  optional: true
           resources:
             requests:
               cpu: 10m
