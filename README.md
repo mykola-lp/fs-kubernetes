@@ -192,6 +192,149 @@ Covered cloud services and managed Kubernetes on [Google Cloud Platform (GCP)](h
 
 Using provider-specific services can lead to vendor lock-in.
 
+**General GitOps Architecture**
+
+```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 45, "rankSpacing": 65}}}%%
+flowchart LR
+
+    subgraph CODE["1. Code repository"]
+        direction TB
+        repo["fs-kubernetes"]
+        source["Application source code<br/>Todo App / Backend / CronJob / Broadcaster"]
+        workflow["GitHub Actions workflow<br/>deploy-project.yaml"]
+
+        repo --> source
+        repo --> workflow
+    end
+
+    subgraph CI["2. CI — GitHub Actions"]
+        direction TB
+        trigger["Push to main<br/>or Git tag"]
+        build["Build 4 Docker images"]
+        publish["Push images with<br/>github.sha tag"]
+        update{"Determine environment"}
+        staging_update["Update staging overlays"]
+        production_update["Update production overlays"]
+        commit["Commit and push<br/>configuration changes"]
+
+        trigger --> build
+        build --> publish
+        publish --> update
+        update -->|main| staging_update
+        update -->|tag| production_update
+        staging_update --> commit
+        production_update --> commit
+    end
+
+    subgraph REGISTRY["3. Container registry"]
+        direction TB
+        docker["Docker Hub"]
+        images["todo-app<br/>todo-backend<br/>todo-cronjob<br/>broadcaster"]
+        docker --> images
+    end
+
+    subgraph CONFIG["4. Configuration repository"]
+        direction TB
+        config_repo["fs-kubernetes-configs"]
+        base["base/<br/>Shared Kubernetes manifests"]
+        overlays["overlays/<br/>staging-k3d<br/>staging-gke<br/>production-k3d<br/>production-gke"]
+        applications["argocd/<br/>Argo CD Applications"]
+
+        config_repo --> base
+        config_repo --> overlays
+        config_repo --> applications
+        overlays --> base
+    end
+
+    subgraph RUNTIME["5. Kubernetes — Runtime"]
+        direction LR
+
+        subgraph K3D["k3d cluster"]
+            direction TB
+            argo_k3d["Argo CD"]
+            k3d_staging["Namespace: staging"]
+            k3d_production["Namespace: production"]
+
+            argo_k3d --> k3d_staging
+            argo_k3d --> k3d_production
+        end
+
+        subgraph GKE["GKE cluster"]
+            direction TB
+            argo_gke["Argo CD"]
+            gke_staging["Namespace: staging"]
+            gke_production["Namespace: production"]
+
+            argo_gke --> gke_staging
+            argo_gke --> gke_production
+        end
+    end
+
+    workflow -->|Workflow execution| trigger
+    publish -->|Published images| docker
+    commit -->|Git push| config_repo
+
+    images -.->|Image references / SHA tags| overlays
+
+    overlays -->|Git sync: k3d overlays| argo_k3d
+    overlays -->|Git sync: GKE overlays| argo_gke
+
+    applications -.->|Application bootstrap| argo_k3d
+    applications -.->|Application bootstrap| argo_gke
+
+    classDef repository fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef automation fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef runtime fill:#dcfce7,stroke:#16a34a,color:#14532d
+
+    class repo,config_repo repository
+    class workflow,build,publish,update,commit automation
+    class argo_k3d,argo_gke,k3d_staging,k3d_production,gke_staging,gke_production runtime
+```
+
+**CI/CD**
+
+```mermaid
+flowchart TB
+    push["Push to GitHub"]
+
+    push --> main{"Branch or tag?"}
+
+    main -->|main branch| staging["Staging deployment"]
+    main -->|Git tag| production["Production deployment"]
+
+    subgraph STAGING["Staging"]
+        direction TB
+        s1["Build Docker images"]
+        s2["Push images to Docker Hub"]
+        s3["Update staging-k3d"]
+        s4["Update staging-gke"]
+        s5["Commit changes to config repository"]
+
+        s1 --> s2 --> s3
+        s2 --> s4
+        s3 --> s5
+        s4 --> s5
+    end
+
+    subgraph PRODUCTION["Production"]
+        direction TB
+        p1["Build Docker images"]
+        p2["Push images to Docker Hub"]
+        p3["Update production-k3d"]
+        p4["Update production-gke"]
+        p5["Commit changes to config repository"]
+
+        p1 --> p2 --> p3
+        p2 --> p4
+        p3 --> p5
+        p4 --> p5
+    end
+
+    staging --> STAGING
+    production --> PRODUCTION
+```
+
 ## Chapter 1.
 
 **DOESN'T** contain an actual coding exercise. It is an introductory chapter meant to familiarize yourself with the course material and rules, followed by a short check where you need to select the correct statements about the course.
