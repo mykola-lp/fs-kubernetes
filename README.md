@@ -1004,6 +1004,21 @@ The broadcaster should scale without sending message multiple times. Test it can
 ### GitOps
 
 <details>
+<summary>4.7. Baby steps to GitOps</summary>
+
+Move the Log output application to use GitOps so that when you commit to the repository, the application is automatically updated.
+
+**Implementation**
+
+* Added [`log_output/kustomization.yaml`](log_output/kustomization.yaml) to manage the Log output `ConfigMap`, `Deployment`, `Service`, and container image tags (`572357/log-output-writer`, `572357/log-output-reader`).
+* Added [`manifests/argocd-log-output.yaml`](manifests/argocd-log-output.yaml) defining the Argo CD `Application` (`log-output`) targeting `path: log_output` in the `exercises` namespace with automated `prune` and `selfHeal`.
+* Added [`.github/workflows/deploy-log-output.yaml`](.github/workflows/deploy-log-output.yaml) to build and push new `log-output-writer` and `log-output-reader` images on `main` changes under `log_output/**`, update image tags with `kustomize edit set image`, and commit [`log_output/kustomization.yaml`](log_output/kustomization.yaml) back to `main`.
+
+**Release:** [tag 4.7](https://github.com/mykola-lp/fs-kubernetes/tree/4.7)
+
+</details>
+
+<details>
 <summary>4.8. The project, step 24</summary>
 
 Move the project to use GitOps so that when you commit to the repository, the application is automatically updated. In this exercise, it is enough that the main branch is deployed to cluster.
