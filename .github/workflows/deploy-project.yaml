@@ -17,6 +17,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
+    environment:
+      name: GKE_PROJECT
+
     permissions:
       contents: write
 
