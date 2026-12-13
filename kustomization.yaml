@@ -1,77 +1,57 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-resources:
   # Shared project namespace
-  - manifests/namespace-project.yaml
 
   # Local k3d PersistentVolume for Todo App (remove when deploying to GKE)
-  - manifests/persistentvolume-todoapp.yaml
 
   # Todo app
-  - todo_app/manifests/configmap.yaml
-  - todo_app/manifests/deployment.yaml
-  - todo_app/manifests/service.yaml
-  - todo_app/manifests/ingress.yaml
-  - todo_app/manifests/persistentvolumeclaim.yaml
 
   # Todo backend and PostgreSQL
-  - todo_backend/manifests/deployment.yaml
-  - todo_backend/manifests/service.yaml
-  - todo_backend/manifests/postgres/secret.yaml
-  - todo_backend/manifests/postgres/service.yaml
-  - todo_backend/manifests/postgres/statefulset.yaml
 
   # Broadcaster
-  - broadcaster/manifests/deployment.yaml
 
   # Todo CronJob
-  - todo_cronjob/manifests/configmap.yaml
-  - todo_cronjob/manifests/cronjob.yaml
+resources:
+- manifests/namespace-project.yaml
+- manifests/persistentvolume-todoapp.yaml
+- todo_app/manifests/configmap.yaml
+- todo_app/manifests/deployment.yaml
+- todo_app/manifests/service.yaml
+- todo_app/manifests/ingress.yaml
+- todo_app/manifests/persistentvolumeclaim.yaml
+- todo_backend/manifests/deployment.yaml
+- todo_backend/manifests/service.yaml
+- todo_backend/manifests/postgres/secret.yaml
+- todo_backend/manifests/postgres/service.yaml
+- todo_backend/manifests/postgres/statefulset.yaml
+- broadcaster/manifests/deployment.yaml
+- todo_cronjob/manifests/configmap.yaml
+- todo_cronjob/manifests/cronjob.yaml
 
 images:
-  - name: todo-app
-    newName: 572357/todo-app
-    newTag: "2.6"
-  - name: todo-backend
-    newName: 572357/todo-backend
-    newTag: "2.10"
-  - name: todo-cronjob
-    newName: 572357/todo-cronjob
-    newTag: "2.9"
-  - name: broadcaster
-    newName: 572357/broadcaster
-    newTag: "latest"
+- name: broadcaster
+  newName: 572357/broadcaster
+  newTag: b604f46a251f7a16ee5a0e117c2df9d7eebfdbe1
+- name: todo-app
+  newName: 572357/todo-app
+  newTag: b604f46a251f7a16ee5a0e117c2df9d7eebfdbe1
+- name: todo-backend
+  newName: 572357/todo-backend
+  newTag: b604f46a251f7a16ee5a0e117c2df9d7eebfdbe1
+- name: todo-cronjob
+  newName: 572357/todo-cronjob
+  newTag: b604f46a251f7a16ee5a0e117c2df9d7eebfdbe1
 
-patches:
   # Ensure the old Todo App pod terminates before the new one starts (RWO PVC).
-  - target:
-      group: apps
-      version: v1
-      kind: Deployment
-      name: todo-app-dep
-    patch: |-
-      - op: add
-        path: /spec/strategy
-        value:
-          type: Recreate
-
-  # --- GKE scaling patches (uncomment when deploying to GKE) ---
-  # - target:
-  #     version: v1
-  #     kind: PersistentVolumeClaim
-  #     name: todo-app-pvc
-  #   patch: |-
-  #     - op: replace
-  #       path: /spec/storageClassName
-  #       value: standard-rwo
-  #
-  # - target:
-  #     group: apps
-  #     version: v1
-  #     kind: StatefulSet
-  #     name: todo-postgres-ss
-  #   patch: |-
-  #     - op: add
-  #       path: /spec/volumeClaimTemplates/0/spec/storageClassName
-  #       value: standard-rwo
+patches:
+- patch: |-
+    - op: add
+      path: /spec/strategy
+      value:
+        type: Recreate
+  target:
+    group: apps
+    kind: Deployment
+    name: todo-app-dep
+    version: v1
