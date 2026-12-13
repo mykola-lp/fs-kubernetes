@@ -1,6 +1,8 @@
 # fs-kubernetes
 
-Kubernetes [course](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026) (University of Helsinki)
+Kubernetes [course](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026) (University of Helsinki).
+
+Dedicated configuration repository [`mykola-lp/fs-kubernetes-configs`](https://github.com/mykola-lp/fs-kubernetes-configs).
 
 ## Prerequisites
 
