@@ -1,4 +1,4 @@
-name: Build, GitOps update, and GKE deploy
+name: Build, GitOps config update, and optional GKE deploy
 
 on:
   push:
@@ -9,13 +9,17 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: gke-project-deployment-${{ github.ref }}
+  group: gitops-config-repository
   cancel-in-progress: false
+
+env:
+  DOCKERHUB_USER: 572357
+  CONFIG_REPO: mykola-lp/fs-kubernetes-configs
 
 jobs:
   gitops-build:
-    name: Build images and update GitOps manifests
-    if: github.ref == 'refs/heads/main'
+    name: Build images and update config repo
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -23,10 +27,10 @@ jobs:
       name: GKE_PROJECT
 
     permissions:
-      contents: write
+      contents: read
 
     steps:
-      - name: Checkout repository
+      - name: Checkout code repository
         uses: actions/checkout@v7
 
       - name: Set up Docker Buildx
@@ -43,50 +47,82 @@ jobs:
         with:
           context: ./todo_app
           push: true
-          tags: 572357/todo-app:${{ github.sha }}
+          tags: ${{ env.DOCKERHUB_USER }}/todo-app:${{ github.sha }}
 
       - name: Build and push Todo Backend
         uses: docker/build-push-action@v7
         with:
           context: ./todo_backend
           push: true
-          tags: 572357/todo-backend:${{ github.sha }}
+          tags: ${{ env.DOCKERHUB_USER }}/todo-backend:${{ github.sha }}
 
       - name: Build and push Todo CronJob
         uses: docker/build-push-action@v7
         with:
           context: ./todo_cronjob
           push: true
-          tags: 572357/todo-cronjob:${{ github.sha }}
+          tags: ${{ env.DOCKERHUB_USER }}/todo-cronjob:${{ github.sha }}
 
       - name: Build and push Broadcaster
         uses: docker/build-push-action@v7
         with:
           context: ./broadcaster
           push: true
-          tags: 572357/broadcaster:${{ github.sha }}
+          tags: ${{ env.DOCKERHUB_USER }}/broadcaster:${{ github.sha }}
+
+      - name: Checkout configuration repository
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.CONFIG_REPO }}
+          token: ${{ secrets.CONFIG_REPO_TOKEN }}
+          path: configs
 
       - name: Set up Kustomize
         uses: imranismail/setup-kustomize@v3
 
-      - name: Update Kustomize image tags
+      - name: Update Kustomize overlays in config repo
+        shell: bash
         run: |
-          kustomize edit set image \
-            todo-app=572357/todo-app:${{ github.sha }} \
-            todo-backend=572357/todo-backend:${{ github.sha }} \
-            todo-cronjob=572357/todo-cronjob:${{ github.sha }} \
-            broadcaster=572357/broadcaster:${{ github.sha }}
+          set -euo pipefail
 
-      - name: Commit and push updated kustomization.yaml
-        uses: EndBug/add-and-commit@v9
-        with:
-          add: kustomization.yaml
-          message: "chore(gitops): update image tags to ${{ github.sha }}"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            overlays=("overlays/production-k3d" "overlays/production-gke")
+            env_label="production (${GITHUB_REF_NAME})"
+          else
+            overlays=("overlays/staging-k3d" "overlays/staging-gke")
+            env_label="staging (${GITHUB_SHA::7})"
+          fi
+
+          for overlay in "${overlays[@]}"; do
+            (
+              cd "configs/${overlay}"
+              kustomize edit set image \
+                todo-app=${DOCKERHUB_USER}/todo-app:${GITHUB_SHA} \
+                todo-backend=${DOCKERHUB_USER}/todo-backend:${GITHUB_SHA} \
+                todo-cronjob=${DOCKERHUB_USER}/todo-cronjob:${GITHUB_SHA} \
+                broadcaster=${DOCKERHUB_USER}/broadcaster:${GITHUB_SHA}
+            )
+          done
+
+          echo "COMMIT_MSG=chore(gitops): update ${env_label} images to ${GITHUB_SHA}" >> "$GITHUB_ENV"
+
+      - name: Commit and push to configuration repository
+        working-directory: configs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add overlays/
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "$COMMIT_MSG"
+            git push
+          fi
 
   deploy-gke:
-    name: Deploy to GKE (optional parallel push deploy)
-    # Preserved for parallel GKE deployments; enable via repo variable ENABLE_GKE_DEPLOY=true or workflow_dispatch.
+    name: Deploy to GKE (optional manual/legacy push)
     if: vars.ENABLE_GKE_DEPLOY == 'true' || github.event_name == 'workflow_dispatch'
+    needs: gitops-build
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -97,12 +133,12 @@ jobs:
       contents: read
       id-token: write
 
-    env:
-      IMAGE_TAG: ${{ github.sha }}
-
     steps:
-      - name: Checkout repository
+      - name: Checkout configuration repository
         uses: actions/checkout@v7
+        with:
+          repository: ${{ env.CONFIG_REPO }}
+          token: ${{ secrets.CONFIG_REPO_TOKEN }}
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v3
@@ -118,123 +154,18 @@ jobs:
           location: europe-north1-b
           project_id: ${{ vars.GKE_PROJECT_ID }}
 
-      - name: Set up Kustomize
-        uses: imranismail/setup-kustomize@v3
-
-      - name: Select deployment namespace
+      - name: Deploy overlay to GKE
         shell: bash
         run: |
           set -euo pipefail
-
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            overlay="overlays/production-gke"
             namespace="production"
-          elif [[ "$GITHUB_REF_NAME" == "main" ]]; then
-            namespace="staging"
           else
-            branch="$GITHUB_REF_NAME"
-
-            slug="$(printf '%s' "$branch" \
-              | tr '[:upper:]' '[:lower:]' \
-              | sed -E 's/[^a-z0-9-]+/-/g; s/-+/-/g; s/^-|-$//g')"
-
-            slug="${slug:0:46}"
-            slug="${slug%-}"
-            [[ -n "$slug" ]] || slug="branch"
-
-            suffix="$(printf '%s' "$branch" | sha256sum | cut -c1-16)"
-            namespace="${slug}-${suffix}"
+            overlay="overlays/staging-gke"
+            namespace="staging"
           fi
-
-          if (( ${#namespace} > 63 )) || [[ ! "$namespace" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]]; then
-            echo "Invalid Kubernetes namespace: $namespace" >&2
-            exit 1
-          fi
-
-          echo "Deployment namespace: $namespace"
-          echo "K8S_NAMESPACE=$namespace" >> "$GITHUB_ENV"
-
           kubectl create namespace "$namespace" --dry-run=client -o yaml | kubectl apply -f -
-          kustomize edit set namespace "$namespace"
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Login to Docker Hub
-        uses: docker/login-action@v4
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Build and push Todo App
-        uses: docker/build-push-action@v7
-        with:
-          context: ./todo_app
-          push: true
-          tags: 572357/todo-app:${{ github.sha }}
-
-      - name: Build and push Todo Backend
-        uses: docker/build-push-action@v7
-        with:
-          context: ./todo_backend
-          push: true
-          tags: 572357/todo-backend:${{ github.sha }}
-
-      - name: Build and push Todo CronJob
-        uses: docker/build-push-action@v7
-        with:
-          context: ./todo_cronjob
-          push: true
-          tags: 572357/todo-cronjob:${{ github.sha }}
-
-      - name: Build and push Broadcaster
-        uses: docker/build-push-action@v7
-        with:
-          context: ./broadcaster
-          push: true
-          tags: 572357/broadcaster:${{ github.sha }}
-
-      - name: Update Kustomize image tags
-        run: |
-          kustomize edit set image \
-            todo-app=572357/todo-app:${{ github.sha }} \
-            todo-backend=572357/todo-backend:${{ github.sha }} \
-            todo-cronjob=572357/todo-cronjob:${{ github.sha }} \
-            broadcaster=572357/broadcaster:${{ github.sha }}
-
-      - name: Apply GKE storage patches
-        run: |
-          cat <<'EOF' >> kustomization.yaml
-            - target:
-                version: v1
-                kind: PersistentVolumeClaim
-                name: todo-app-pvc
-              patch: |-
-                - op: replace
-                  path: /spec/storageClassName
-                  value: standard-rwo
-            - target:
-                group: apps
-                version: v1
-                kind: StatefulSet
-                name: todo-postgres-ss
-              patch: |-
-                - op: add
-                  path: /spec/volumeClaimTemplates/0/spec/storageClassName
-                  value: standard-rwo
-          EOF
-
-      - name: Deploy to GKE
-        run: kubectl apply -k .
-
-      - name: Deploy PostgreSQL backup CronJob (production tags only)
-        if: startsWith(github.ref, 'refs/tags/')
-        run: kubectl apply -k todo_backend/manifests/postgres/backup
-
-      - name: Verify Todo App rollout
-        run: kubectl rollout status deployment/todo-app-dep -n "$K8S_NAMESPACE" --timeout=180s
-
-      - name: Verify Todo Backend rollout
-        run: kubectl rollout status deployment/todo-backend-dep -n "$K8S_NAMESPACE" --timeout=180s
-
-      - name: Show deployed resources
-        run: kubectl get pods,services,pvc -n "$K8S_NAMESPACE"
+          kubectl apply -k "$overlay"
+          kubectl rollout status deployment/todo-app-dep -n "$namespace" --timeout=180s
+          kubectl rollout status deployment/todo-backend-dep -n "$namespace" --timeout=180s
