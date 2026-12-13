@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - '**'
+    tags:
+      - '*'
   workflow_dispatch:
 
 concurrency:
@@ -124,8 +126,10 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [[ "$GITHUB_REF_NAME" == "main" ]]; then
-            namespace="project"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            namespace="production"
+          elif [[ "$GITHUB_REF_NAME" == "main" ]]; then
+            namespace="staging"
           else
             branch="$GITHUB_REF_NAME"
 
@@ -199,7 +203,6 @@ jobs:
 
       - name: Apply GKE storage patches
         run: |
-          kustomize edit remove resource manifests/persistentvolume-todoapp.yaml
           cat <<'EOF' >> kustomization.yaml
             - target:
                 version: v1
@@ -223,8 +226,8 @@ jobs:
       - name: Deploy to GKE
         run: kubectl apply -k .
 
-      - name: Deploy PostgreSQL backup CronJob (main only)
-        if: github.ref == 'refs/heads/main'
+      - name: Deploy PostgreSQL backup CronJob (production tags only)
+        if: startsWith(github.ref, 'refs/tags/')
         run: kubectl apply -k todo_backend/manifests/postgres/backup
 
       - name: Verify Todo App rollout
