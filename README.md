@@ -1032,3 +1032,24 @@ Move the project to use GitOps so that when you commit to the repository, the ap
 **Release:** [tag 4.8](https://github.com/mykola-lp/fs-kubernetes/tree/4.8)
 
 </details>
+
+<details>
+<summary>4.9. The project, step 25</summary>
+
+Enhance the Project setup as follows
+
+- Create two separate environments, production and staging that are in their own namespaces
+
+- Each commit to the main branch should result in deployment to the staging environment
+
+- Each tagged commit results in deployment to the production environment
+
+- In staging the broadcaster just logs all the messages, it does not forward those to any external service
+
+- In staging database is not backed up
+
+- You may assume that secrets are readily applied outside of the ArgoCD
+
+**Release:** [tag 4.9](https://github.com/mykola-lp/fs-kubernetes/tree/4.9)
+
+</details>
