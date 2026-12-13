@@ -1053,3 +1053,17 @@ Enhance the Project setup as follows
 **Release:** [tag 4.9](https://github.com/mykola-lp/fs-kubernetes/tree/4.9)
 
 </details>
+
+<details>
+<summary>4.10. The project, the grande finale</summary>
+
+Finalize the Project setup so that it uses different repositories for the code and configurations.
+
+**Implementation**
+
+* Created dedicated configuration repository: [`mykola-lp/fs-kubernetes-configs`](https://github.com/mykola-lp/fs-kubernetes-configs) with `base/`, environment overlays (`staging-k3d`, `staging-gke`, `production-k3d`, `production-gke`), and Argo CD `Application` manifests (`argocd/`).
+* Updated [`.github/workflows/deploy-project.yaml`](.github/workflows/deploy-project.yaml) so CI in the code repository builds/pushes images and commits updated image tags to `mykola-lp/fs-kubernetes-configs` (`staging-*` on `main`, `production-*` on tags).
+
+**Release:** [tag 4.10](https://github.com/mykola-lp/fs-kubernetes/tree/4.10)
+
+</details>
