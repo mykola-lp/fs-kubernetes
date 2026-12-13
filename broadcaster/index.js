@@ -9,6 +9,8 @@ const NATS_QUEUE_GROUP = process.env.NATS_QUEUE_GROUP || 'broadcaster';
 
 const DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL;
 
+const LOG_ONLY = process.env.LOG_ONLY === 'true';
+
 const decoder = new TextDecoder();
 
 function validateTodo(todo) {
@@ -85,7 +87,7 @@ async function sendToDiscord(subject, todo) {
 }
 
 async function main() {
-  if (!DISCORD_WEBHOOK_URL) {
+  if (!LOG_ONLY && !DISCORD_WEBHOOK_URL) {
     throw new Error('DISCORD_WEBHOOK_URL environment variable is required');
   }
 
@@ -111,6 +113,7 @@ async function main() {
   console.log(`Connected to NATS at ${NATS_URL}`);
   console.log(`Subscribed to ${NATS_SUBJECT}`);
   console.log(`Queue group: ${NATS_QUEUE_GROUP}`);
+  console.log(`Mode: ${LOG_ONLY ? 'log-only (staging)' : 'external webhook'}`);
 
   let shuttingDown = false;
 
@@ -151,6 +154,13 @@ async function main() {
       const todo = JSON.parse(decoder.decode(message.data));
 
       validateTodo(todo);
+
+      if (LOG_ONLY) {
+        console.log(
+          `[LOG_ONLY] ${message.subject}: ${JSON.stringify(todo)}`
+        );
+        continue;
+      }
 
       await sendToDiscord(message.subject, todo);
 
