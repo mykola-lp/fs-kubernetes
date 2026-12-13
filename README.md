@@ -1000,3 +1000,20 @@ The broadcaster should scale without sending message multiple times. Test it can
 **Release:** [tag 4.6](https://github.com/mykola-lp/fs-kubernetes/tree/4.6)
 
 </details>
+
+### GitOps
+
+<details>
+<summary>4.8. The project, step 24</summary>
+
+Move the project to use GitOps so that when you commit to the repository, the application is automatically updated. In this exercise, it is enough that the main branch is deployed to cluster.
+
+**Implementation**
+
+* Configured GitHub Actions ([`.github/workflows/deploy-project.yaml`](.github/workflows/deploy-project.yaml)) with `contents: write` permissions to build and push Docker images for `todo-app`, `todo-backend`, `todo-cronjob`, and `broadcaster` tagged with `${{ github.sha }}`, update [`kustomization.yaml`](kustomization.yaml) via `kustomize edit set image`, and commit the updated manifest back to `main`.
+* Added an Argo CD `Application` manifest ([`manifests/argocd-application.yaml`](manifests/argocd-application.yaml)) for local `k3d` (`shared-storage` + `local-path`) with automated sync (`prune: true`, `selfHeal: true`).
+* Added a parallel Argo CD `Application` manifest for GKE ([`manifests/argocd-application-gke.yaml`](manifests/argocd-application-gke.yaml)) using inline Kustomize patches (`standard-rwo`) alongside the optional `deploy-gke` workflow job.
+
+**Release:** [tag 4.8](https://github.com/mykola-lp/fs-kubernetes/tree/4.8)
+
+</details>

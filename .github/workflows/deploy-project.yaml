@@ -1,4 +1,4 @@
-name: Deploy project to GKE
+name: Build, GitOps update, and GKE deploy
 
 on:
   push:
@@ -11,10 +11,77 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Build and deploy
-    # GKE is no longer used for current course exercises, so skip deployment to avoid blocking PR merges.
+  gitops-build:
+    name: Build images and update GitOps manifests
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push Todo App
+        uses: docker/build-push-action@v7
+        with:
+          context: ./todo_app
+          push: true
+          tags: 572357/todo-app:${{ github.sha }}
+
+      - name: Build and push Todo Backend
+        uses: docker/build-push-action@v7
+        with:
+          context: ./todo_backend
+          push: true
+          tags: 572357/todo-backend:${{ github.sha }}
+
+      - name: Build and push Todo CronJob
+        uses: docker/build-push-action@v7
+        with:
+          context: ./todo_cronjob
+          push: true
+          tags: 572357/todo-cronjob:${{ github.sha }}
+
+      - name: Build and push Broadcaster
+        uses: docker/build-push-action@v7
+        with:
+          context: ./broadcaster
+          push: true
+          tags: 572357/broadcaster:${{ github.sha }}
+
+      - name: Set up Kustomize
+        uses: imranismail/setup-kustomize@v3
+
+      - name: Update Kustomize image tags
+        run: |
+          kustomize edit set image \
+            todo-app=572357/todo-app:${{ github.sha }} \
+            todo-backend=572357/todo-backend:${{ github.sha }} \
+            todo-cronjob=572357/todo-cronjob:${{ github.sha }} \
+            broadcaster=572357/broadcaster:${{ github.sha }}
+
+      - name: Commit and push updated kustomization.yaml
+        uses: EndBug/add-and-commit@v9
+        with:
+          add: kustomization.yaml
+          message: "chore(gitops): update image tags to ${{ github.sha }}"
+
+  deploy-gke:
+    name: Deploy to GKE (optional parallel push deploy)
+    # Preserved for parallel GKE deployments; enable via repo variable ENABLE_GKE_DEPLOY=true or workflow_dispatch.
+    if: vars.ENABLE_GKE_DEPLOY == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -112,30 +179,43 @@ jobs:
           push: true
           tags: 572357/todo-cronjob:${{ github.sha }}
 
+      - name: Build and push Broadcaster
+        uses: docker/build-push-action@v7
+        with:
+          context: ./broadcaster
+          push: true
+          tags: 572357/broadcaster:${{ github.sha }}
+
       - name: Update Kustomize image tags
         run: |
-          python3 - <<'PY'
-          import os
-          import re
-          from pathlib import Path
+          kustomize edit set image \
+            todo-app=572357/todo-app:${{ github.sha }} \
+            todo-backend=572357/todo-backend:${{ github.sha }} \
+            todo-cronjob=572357/todo-cronjob:${{ github.sha }} \
+            broadcaster=572357/broadcaster:${{ github.sha }}
 
-          path = Path("kustomization.yaml")
-          content = path.read_text()
-          image_tag = os.environ["IMAGE_TAG"]
-
-          updated, count = re.subn(
-              r"(?m)^([ \t]*newTag:[ \t]*).+$",
-              lambda match: f'{match.group(1)}"{image_tag}"',
-              content,
-          )
-
-          if count != 3:
-              raise SystemExit(
-                  f"Expected to update 3 image tags, updated {count}"
-              )
-
-          path.write_text(updated)
-          PY
+      - name: Apply GKE storage patches
+        run: |
+          kustomize edit remove resource manifests/persistentvolume-todoapp.yaml
+          cat <<'EOF' >> kustomization.yaml
+            - target:
+                version: v1
+                kind: PersistentVolumeClaim
+                name: todo-app-pvc
+              patch: |-
+                - op: replace
+                  path: /spec/storageClassName
+                  value: standard-rwo
+            - target:
+                group: apps
+                version: v1
+                kind: StatefulSet
+                name: todo-postgres-ss
+              patch: |-
+                - op: add
+                  path: /spec/volumeClaimTemplates/0/spec/storageClassName
+                  value: standard-rwo
+          EOF
 
       - name: Deploy to GKE
         run: kubectl apply -k .
