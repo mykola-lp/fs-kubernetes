@@ -1,61 +1,61 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-resources:
   # Todo app
-  - todo_app/manifests/configmap.yaml
-  - todo_app/manifests/deployment.yaml
-  - todo_app/manifests/service.yaml
-  - todo_app/manifests/ingress.yaml
-  - todo_app/manifests/persistentvolumeclaim.yaml
 
   # Todo backend and PostgreSQL
-  - todo_backend/manifests/deployment.yaml
-  - todo_backend/manifests/service.yaml
-  - todo_backend/manifests/postgres/secret.yaml
-  - todo_backend/manifests/postgres/service.yaml
-  - todo_backend/manifests/postgres/statefulset.yaml
 
   # Broadcaster
-  - broadcaster/manifests/deployment.yaml
 
   # Todo CronJob
-  - todo_cronjob/manifests/configmap.yaml
-  - todo_cronjob/manifests/cronjob.yaml
+resources:
+- todo_app/manifests/configmap.yaml
+- todo_app/manifests/deployment.yaml
+- todo_app/manifests/service.yaml
+- todo_app/manifests/ingress.yaml
+- todo_app/manifests/persistentvolumeclaim.yaml
+- todo_backend/manifests/deployment.yaml
+- todo_backend/manifests/service.yaml
+- todo_backend/manifests/postgres/secret.yaml
+- todo_backend/manifests/postgres/service.yaml
+- todo_backend/manifests/postgres/statefulset.yaml
+- broadcaster/manifests/deployment.yaml
+- todo_cronjob/manifests/configmap.yaml
+- todo_cronjob/manifests/cronjob.yaml
 
 images:
-  - name: todo-app
-    newName: 572357/todo-app
-    newTag: "2.6"
-  - name: todo-backend
-    newName: 572357/todo-backend
-    newTag: "2.10"
-  - name: todo-cronjob
-    newName: 572357/todo-cronjob
-    newTag: "2.9"
-  - name: broadcaster
-    newName: 572357/broadcaster
-    newTag: "latest"
+- name: broadcaster
+  newName: 572357/broadcaster
+  newTag: 42c29dc4ea20628d66c9b533a410e3ea55d11e91
+- name: todo-app
+  newName: 572357/todo-app
+  newTag: 42c29dc4ea20628d66c9b533a410e3ea55d11e91
+- name: todo-backend
+  newName: 572357/todo-backend
+  newTag: 42c29dc4ea20628d66c9b533a410e3ea55d11e91
+- name: todo-cronjob
+  newName: 572357/todo-cronjob
+  newTag: 42c29dc4ea20628d66c9b533a410e3ea55d11e91
 
-patches:
   # Use k3d dynamic local-path StorageClass so staging and production can each provision a PVC.
-  - target:
-      version: v1
-      kind: PersistentVolumeClaim
-      name: todo-app-pvc
-    patch: |-
-      - op: replace
-        path: /spec/storageClassName
-        value: local-path
 
   # Ensure the old Todo App pod terminates before the new one starts (RWO PVC).
-  - target:
-      group: apps
-      version: v1
-      kind: Deployment
-      name: todo-app-dep
-    patch: |-
-      - op: add
-        path: /spec/strategy
-        value:
-          type: Recreate
+patches:
+- patch: |-
+    - op: replace
+      path: /spec/storageClassName
+      value: local-path
+  target:
+    kind: PersistentVolumeClaim
+    name: todo-app-pvc
+    version: v1
+- patch: |-
+    - op: add
+      path: /spec/strategy
+      value:
+        type: Recreate
+  target:
+    group: apps
+    kind: Deployment
+    name: todo-app-dep
+    version: v1
