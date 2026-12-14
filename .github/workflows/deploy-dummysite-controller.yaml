@@ -1,0 +1,80 @@
+name: Build DummySite controller and update config repository
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'dummysite/**'
+      - '.github/workflows/deploy-dummysite-controller.yaml'
+  workflow_dispatch:
+
+concurrency:
+  group: dummysite-config-repository
+  cancel-in-progress: false
+
+env:
+  DOCKERHUB_USER: 572357
+  CONFIG_REPO: mykola-lp/fs-kubernetes-configs
+
+jobs:
+  build-and-update:
+    name: Build image and update controller manifest
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    environment:
+      name: GKE_PROJECT
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code repository
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push controller image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./dummysite
+          push: true
+          tags: ${{ env.DOCKERHUB_USER }}/dummysite-controller:${{ github.sha }}
+
+      - name: Checkout configuration repository
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.CONFIG_REPO }}
+          token: ${{ secrets.CONFIG_REPO_TOKEN }}
+          path: configs
+
+      - name: Update controller image
+        shell: bash
+        run: |
+          set -euo pipefail
+          manifest="configs/dummysite/controller/deployment.yaml"
+          sed -i -E \
+            "s#(^[[:space:]]*image:[[:space:]]*${DOCKERHUB_USER}/dummysite-controller:).*#\\1${GITHUB_SHA}#" \
+            "$manifest"
+          grep -F "image: ${DOCKERHUB_USER}/dummysite-controller:${GITHUB_SHA}" "$manifest"
+
+      - name: Commit and push configuration update
+        working-directory: configs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dummysite/controller/deployment.yaml
+          if git diff --cached --quiet; then
+            echo "No controller image change to commit."
+          else
+            git commit -m "chore(dummysite): update controller image to ${GITHUB_SHA}"
+            git push
+          fi

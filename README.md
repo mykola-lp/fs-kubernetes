@@ -1212,3 +1212,43 @@ Finalize the Project setup so that it uses different repositories for the code a
 **Release:** [tag 4.10](https://github.com/mykola-lp/fs-kubernetes/tree/4.10)
 
 </details>
+
+## Chapter 6.
+
+### Custom Resource Definitions
+
+<details>
+<summary>5.1. DIY CRD & Controller</summary>
+
+This exercise doesn't rely on previous exercises. You may again choose whichever technologies you want for the implementation.
+
+We need a *DummySite* resource that can be used to create an HTML page from any URL.
+
+1. Create a "DummySite" resource that has a string property called "website_url".
+2. Create a controller that receives a created "DummySite" object from the API.
+3. Have the controller create all of the resources that are required for the functionality.
+
+Refer to the [Kubernetes API reference](https://kubernetes.io/docs/reference/kubernetes-api/), [API concepts](https://kubernetes.io/docs/reference/using-api/api-concepts/) and [client libraries](https://kubernetes.io/docs/reference/using-api/client-libraries/) for more information on Kubernetes API and client libraries.
+
+You may also take inspiration from the material example apps:
+
+- [JavaScript](https://github.com/kubernetes-hy/material-example/tree/master/app10)
+- [Go](https://github.com/kubernetes-hy/material-example/tree/master/app10-go)
+
+Note that the JavaScript app does not quite utilize the features of Kubernetes Client, but it calls the REST API directly. It also uses a rather old version of the Kubernetes JavaScript Client, so you can not use its code much in your app. The documentation of the Kubernetes JavaScript Client is not the best possible, but you will find quite useful stuff from the [examples](https://github.com/kubernetes-client/javascript/tree/main/examples).
+
+Test that creating a DummySite resource with website_url "[https://example.com/](https://example.com/)" creates a copy of the website.
+
+With a more complex website your "copy" does not need to be a complete one. Eg. in [Wikipedia](https://en.wikipedia.org/wiki/Kubernetes) the CSS styles can be broken:
+
+[![Example of a copied page](assets/dummysite.png)
+
+The controller doesn't have to work perfectly in all circumstances. The following workflow should succeed:
+
+1. apply role, account and binding.
+2. apply deployment.
+3. apply DummySite.
+
+**Release:** [tag 5.1](https://github.com/mykola-lp/fs-kubernetes/tree/5.1)
+
+</details>
