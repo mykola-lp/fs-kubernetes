@@ -1,0 +1,18 @@
+{
+  "name": "dummysite-controller",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A Kubernetes controller that creates a simple HTML mirror for DummySite resources.",
+  "scripts": {
+    "start": "node index.js",
+    "check": "node --check index.js && node --check website.js && node --check website.test.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "@kubernetes/client-node": "2.0.2"
+  }
+}
